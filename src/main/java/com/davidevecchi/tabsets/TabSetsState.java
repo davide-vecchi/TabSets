@@ -1,0 +1,194 @@
+package com.davidevecchi.tabsets;
+
+import com.intellij.openapi.components.PersistentStateComponent;
+import com.intellij.openapi.components.State;
+import com.intellij.openapi.components.Storage;
+import com.intellij.openapi.project.Project;
+import org.jetbrains.annotations.NotNull;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Locale;
+
+/**
+ * Project-level persistent state of the TabSets plugin, stored in {@code .idea/tabsets.xml}.
+ */
+@State(name = "TabSetsState", storages = @Storage("tabsets.xml"))
+public final class TabSetsState implements PersistentStateComponent<TabSetsState.Data> {
+
+	/**
+	 * Project-level persistent data.
+	 */
+	private Data state = new Data();
+	
+	/**
+	 * Returns the project service instance of the given project.
+	 *
+	 * @param project the project whose service is requested.
+	 *
+	 * @return the TabSets state service of the project.
+	 */
+	public static TabSetsState getInstance(Project project) {
+	
+		final TabSetsState result = project.getService(TabSetsState.class);
+		return result;
+	}
+	
+	/**
+	 * Normalizes a tab set name for matching: trimmed and lower-cased.
+	 *
+	 * @param name the name to normalize, may be {@code null}.
+	 *
+	 * @return the normalized name, or {@code null} when the trimmed name is empty.
+	 */
+	public static String normalizeName(String name) {
+	
+		final String result;
+		if (name == null) {
+		
+			result = null;
+		}
+		else {
+		
+			final String trimmed = name.trim();
+			if (trimmed.isEmpty()) {
+			
+				result = null;
+			}
+			else {
+			
+				result = trimmed.toLowerCase(Locale.ROOT);
+			}
+		}
+		return result;
+	}
+	
+	/**
+	 * Finds the tab set with the given name, matching trimmed and case-insensitively.
+	 *
+	 * @param name the name to look up.
+	 *
+	 * @return the matching tab set, or {@code null} when none exists.
+	 */
+	public TabSet findByName(String name) {
+	
+		final String normalizedName = normalizeName(name);
+		TabSet result = null;
+		if (normalizedName != null) {
+		
+			for (TabSet tabSet : this.state.tabSets) {
+			
+				if (tabSet != null && normalizedName.equals(normalizeName(tabSet.name))) {
+				
+					result = tabSet;
+					break;
+				}
+			}
+		}
+		return result;
+	}
+	
+	/**
+	 * Returns a copy of the list of saved tab sets in insertion order.
+	 *
+	 * @return a new list with the saved tab sets.
+	 */
+	public List<TabSet> getTabSets() {
+	
+		final List<TabSet> result = new ArrayList<>(this.state.tabSets);
+		return result;
+	}
+	
+	/**
+	 * Returns the display names of the saved tab sets in insertion order.
+	 *
+	 * @return a new list with the display names.
+	 */
+	public List<String> getNames() {
+	
+		final List<String> result = new ArrayList<>();
+		for (TabSet tabSet : this.state.tabSets) {
+		
+			if (tabSet != null) {
+			
+				result.add(tabSet.name);
+			}
+		}
+		return result;
+	}
+	
+	/**
+	 * Adds a new tab set or replaces the data of the existing tab set with the same normalized name, keeping the entry
+	 * count unchanged.
+	 *
+	 * @param name the name of the tab set, trimmed before use.<br>
+	 *
+	 * @param filePaths the ordered stored paths of the files.<br>
+	 *
+	 * @param selectedFilePath the stored path of the selected file, or {@code null} when none was selected.
+	 *
+	 * @return the added or updated tab set.
+	 */
+	public TabSet putTabSet(String name, List<String> filePaths, String selectedFilePath) {
+	
+		final String trimmedName = name == null ? "" : name.trim();
+		final TabSet existing = findByName(trimmedName);
+		final TabSet result;
+		if (existing == null) {
+		
+			final TabSet newTabSet = new TabSet();
+			newTabSet.name = trimmedName;
+			newTabSet.filePaths = new ArrayList<>(filePaths);
+			newTabSet.selectedFilePath = selectedFilePath;
+			this.state.tabSets.add(newTabSet);
+			result = newTabSet;
+		}
+		else {
+		
+			existing.filePaths = new ArrayList<>(filePaths);
+			existing.selectedFilePath = selectedFilePath;
+			result = existing;
+		}
+		return result;
+	}
+	
+	/**
+	 * Returns the persistent state of the component.
+	 *
+	 * @return the live persistent state.
+	 */
+	@Override
+	public Data getState() {
+	
+		final Data result = this.state;
+		return result;
+	}
+	
+	/**
+	 * Loads the persistent state of the component.
+	 *
+	 * @param state the state read from {@code .idea/tabsets.xml}, never {@code null}.
+	 */
+	@Override
+	public void loadState(@NotNull Data state) {
+	
+		this.state = state == null ? new Data() : state;
+		if (this.state.tabSets == null) {
+		
+			this.state.tabSets = new ArrayList<>();
+		}
+	}
+	
+	/**
+	 * Persistent project-level state data.
+	 */
+	public static final class Data {
+	
+		/**
+		 * Saved tab sets in insertion order.
+		 */
+		public List<TabSet> tabSets = new ArrayList<>();
+		
+	}
+	
+}

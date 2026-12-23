@@ -1,0 +1,39 @@
+<!-- Plugin Configuration File. Read more: https://plugins.jetbrains.com/docs/intellij/plugin-configuration-file.html -->
+<idea-plugin>
+    <idea-version since-build="263" until-build="263.*"/>
+    <id>com.davidevecchi.tabsets</id>
+    <name>TabSets</name>
+    <vendor>Davide Vecchi</vendor>
+    <description><![CDATA[
+        <p>Save, update (overwrite) and load named sets of open editor tabs.</p>
+        <ul>
+            <li>Save the current open tabs as a named tab set.</li>
+            <li>Overwrite an existing tab set with the current open tabs.</li>
+            <li>Load a saved tab set, restoring its files and selected file.</li>
+            <li>Choose between additive and replacing (default) load modes.</li>
+        </ul>
+    ]]></description>
+
+    <depends>com.intellij.modules.platform</depends>
+
+    <extensions defaultExtensionNs="com.intellij">
+        <projectService serviceImplementation="com.davidevecchi.tabsets.TabSetsState"/>
+        <applicationService serviceImplementation="com.davidevecchi.tabsets.TabSetsSettings"/>
+        <notificationGroup id="TabSets" displayType="BALLOON"/>
+    </extensions>
+
+    <actions>
+        <group id="TabSets.ToolsMenuGroup" text="TabSets" description="TabSets actions" popup="true">
+            <add-to-group group-id="ToolsMenu" anchor="last"/>
+            <action id="TabSets.SaveTabSet" class="com.davidevecchi.tabsets.actions.SaveTabSetAction" text="Save Tab Set..." description="Save the current open tabs as a named tab set">
+                <keyboard-shortcut keymap="$default" first-keystroke="ctrl alt shift S"/>
+            </action>
+            <action id="TabSets.UpdateTabSet" class="com.davidevecchi.tabsets.actions.UpdateTabSetAction" text="Update Tab Set..." description="Overwrite an existing tab set with the current open tabs">
+                <keyboard-shortcut keymap="$default" first-keystroke="ctrl alt shift U"/>
+            </action>
+            <action id="TabSets.LoadTabSet" class="com.davidevecchi.tabsets.actions.LoadTabSetAction" text="Load Tab Set..." description="Load a saved tab set, restoring its open files">
+                <keyboard-shortcut keymap="$default" first-keystroke="ctrl alt shift L"/>
+            </action>
+        </group>
+    </actions>
+</idea-plugin>
