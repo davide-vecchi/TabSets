@@ -2,12 +2,15 @@ package com.davidevecchi.tabsets;
 
 import com.intellij.notification.NotificationGroupManager;
 import com.intellij.notification.NotificationType;
+import com.intellij.openapi.actionSystem.CommonDataKeys;
+import com.intellij.openapi.actionSystem.DataContext;
 import com.intellij.openapi.application.ApplicationManager;
 import com.intellij.openapi.application.ReadAction;
 import com.intellij.openapi.editor.Document;
 import com.intellij.openapi.fileEditor.FileDocumentManager;
 import com.intellij.openapi.fileEditor.FileEditorManager;
 import com.intellij.openapi.fileEditor.FileEditorOpenRequest;
+import com.intellij.openapi.fileEditor.impl.EditorWindow;
 import com.intellij.openapi.progress.ProgressIndicator;
 import com.intellij.openapi.progress.ProgressManager;
 import com.intellij.openapi.progress.Task;
@@ -16,6 +19,7 @@ import com.intellij.openapi.project.ProjectUtil;
 import com.intellij.openapi.ui.Messages;
 import com.intellij.openapi.vfs.LocalFileSystem;
 import com.intellij.openapi.vfs.VirtualFile;
+import com.intellij.ui.tabs.TabInfo;
 import org.jetbrains.annotations.NotNull;
 
 import java.io.File;
@@ -104,6 +108,223 @@ public final class TabSetService {
 			selectedFilePath = toStoredPath(basePath, selectedFiles[0].getPath());
 		}
 		final CaptureResult result = new CaptureResult(filePaths, selectedFilePath, skippedFiles);
+		return result;
+	}
+	
+	/**
+	 * Captures the given files as stored paths, independent of the currently open editors.
+	 *
+	 * @param project the project whose base dir is used for relative paths.<br>
+	 *
+	 * @param files the files to capture.
+	 *
+	 * @return the captured file paths and skipped file count.
+	 */
+	public static CaptureResult captureFiles(Project project, List<VirtualFile> files) {
+	
+		final String basePath = getBasePath(project);
+		final List<String> filePaths = new ArrayList<>();
+		int skippedFiles = 0;
+		for (VirtualFile file : files) {
+		
+			if (isStorable(file)) {
+			
+				filePaths.add(toStoredPath(basePath, file.getPath()));
+			}
+			else {
+			
+				skippedFiles++;
+			}
+		}
+		final CaptureResult result = new CaptureResult(filePaths, null, skippedFiles);
+		return result;
+	}
+	
+	/**
+	 * Returns the files targeted by an editor tab context menu action: the files of a multi-file selection when
+	 * present, otherwise the right-clicked tab, otherwise the selected editors.
+	 *
+	 * @param project the project in which the action runs.<br>
+	 *
+	 * @param dataContext the action data context.
+	 *
+	 * @return the targeted files, possibly empty.
+	 */
+	public static List<VirtualFile> getContextFiles(Project project, DataContext dataContext) {
+	
+		final List<VirtualFile> result = new ArrayList<>();
+		final VirtualFile[] selectedFiles = CommonDataKeys.VIRTUAL_FILE_ARRAY.getData(dataContext);
+		if (selectedFiles != null && selectedFiles.length > 0) {
+		
+			for (VirtualFile file : selectedFiles) {
+			
+				result.add(file);
+			}
+		}
+		else {
+		
+			final EditorWindow window = EditorWindow.DATA_KEY.getData(dataContext);
+			VirtualFile contextFile = CommonDataKeys.VIRTUAL_FILE.getData(dataContext);
+			if (window != null) {
+			
+				final TabInfo targetInfo = window.getTabbedPane().getTabs().getTargetInfo();
+				if (targetInfo != null && targetInfo.getObject() instanceof VirtualFile) {
+				
+					contextFile = (VirtualFile) targetInfo.getObject();
+				}
+			}
+			if (contextFile != null) {
+			
+				result.add(contextFile);
+			}
+			else {
+			
+				for (VirtualFile file : FileEditorManager.getInstance(project).getSelectedFiles()) {
+				
+					result.add(file);
+				}
+			}
+		}
+		return result;
+	}
+	
+	/**
+	 * Adds the given files to the tab set and notifies the user; optionally makes the tab set current.
+	 *
+	 * @param project the project owning the state.<br>
+	 *
+	 * @param tabSet the tab set to add the files to.<br>
+	 *
+	 * @param files the files to add.<br>
+	 *
+	 * @param makeCurrent {@code true} to make the tab set the current tab set.
+	 */
+	public static void addTabsToSet(Project project, TabSet tabSet, List<VirtualFile> files, boolean makeCurrent) {
+	
+		final TabSetsState state = TabSetsState.getInstance(project);
+		final CaptureResult capture = captureFiles(project, files);
+		final int addedCount = state.addFilePaths(tabSet, capture.filePaths);
+		if (makeCurrent) {
+		
+			state.setCurrentTabSet(tabSet.name);
+		}
+		final String message;
+		if (addedCount > 0) {
+		
+			final String currentSuffix = makeCurrent ? " and made it current" : "";
+			message = "Added " + addedCount + (addedCount == 1 ? " tab" : " tabs") + " to tab set '" + tabSet.name + "'" + currentSuffix + skippedSuffix(capture.skippedFiles) + ".";
+		}
+		else if (capture.filePaths.isEmpty()) {
+		
+			message = "No storable tabs selected" + skippedSuffix(capture.skippedFiles) + ".";
+		}
+		else {
+		
+			message = "All selected tabs are already in tab set '" + tabSet.name + "'.";
+		}
+		notify(project, message, NotificationType.INFORMATION);
+	}
+	
+	/**
+	 * Adds the given files to the current tab set and notifies the user.
+	 *
+	 * @param project the project owning the state.<br>
+	 *
+	 * @param files the files to add.
+	 */
+	public static void addTabsToCurrentSet(Project project, List<VirtualFile> files) {
+	
+		final TabSet current = TabSetsState.getInstance(project).getCurrentTabSet();
+		if (current == null) {
+		
+			notify(project, "There is no current tab set. Save, update or load a tab set first.", NotificationType.WARNING);
+		}
+		else {
+		
+			addTabsToSet(project, current, files, false);
+		}
+	}
+	
+	/**
+	 * Removes the given files from the current tab set and notifies the user.
+	 *
+	 * @param project the project owning the state.<br>
+	 *
+	 * @param files the files to remove.
+	 */
+	public static void removeTabsFromCurrentSet(Project project, List<VirtualFile> files) {
+	
+		final TabSetsState state = TabSetsState.getInstance(project);
+		final TabSet current = state.getCurrentTabSet();
+		if (current == null) {
+		
+			notify(project, "There is no current tab set. Save, update or load a tab set first.", NotificationType.WARNING);
+		}
+		else {
+		
+			final CaptureResult capture = captureFiles(project, files);
+			final int removedCount = state.removeFilePaths(current, capture.filePaths);
+			final String message;
+			if (removedCount > 0) {
+			
+				message = "Removed " + removedCount + (removedCount == 1 ? " tab" : " tabs") + " from tab set '" + current.name + "'" + skippedSuffix(capture.skippedFiles) + ".";
+			}
+			else if (capture.filePaths.isEmpty()) {
+			
+				message = "No storable tabs selected" + skippedSuffix(capture.skippedFiles) + ".";
+			}
+			else {
+			
+				message = "None of the selected tabs are in tab set '" + current.name + "'.";
+			}
+			notify(project, message, NotificationType.INFORMATION);
+		}
+	}
+	
+	/**
+	 * Adds all currently open tabs to the current tab set and notifies the user.
+	 *
+	 * @param project the project whose open tabs are added.
+	 */
+	public static void addAllOpenTabsToCurrentSet(Project project) {
+	
+		final TabSetsState state = TabSetsState.getInstance(project);
+		final TabSet current = state.getCurrentTabSet();
+		if (current == null) {
+		
+			notify(project, "There is no current tab set. Save, update or load a tab set first.", NotificationType.WARNING);
+		}
+		else {
+		
+			final CaptureResult capture = capture(project);
+			final int addedCount = state.addFilePaths(current, capture.filePaths);
+			final String message;
+			if (addedCount > 0) {
+			
+				message = "Added " + addedCount + (addedCount == 1 ? " open tab" : " open tabs") + " to current tab set '" + current.name + "'" + skippedSuffix(capture.skippedFiles) + ".";
+			}
+			else if (capture.filePaths.isEmpty()) {
+			
+				message = "No storable open tabs" + skippedSuffix(capture.skippedFiles) + ".";
+			}
+			else {
+			
+				message = "All open tabs are already in current tab set '" + current.name + "'.";
+			}
+			notify(project, message, NotificationType.INFORMATION);
+		}
+	}
+	
+	/**
+	 * Returns a notification suffix reporting skipped non-local files.
+	 *
+	 * @param skippedFiles the number of skipped files.
+	 *
+	 * @return the suffix, or an empty string when no file was skipped.
+	 */
+	private static String skippedSuffix(int skippedFiles) {
+	
+		final String result = skippedFiles > 0 ? "; skipped " + skippedFiles + (skippedFiles == 1 ? " non-local file" : " non-local files") : "";
 		return result;
 	}
 	

@@ -64,6 +64,57 @@ public final class TabSetsStateTest {
 	}
 	
 	/**
+	 * Verifies current-set tracking: save/overwrite makes the set current and explicit selection matches by name.
+	 */
+	@Test
+	public void currentTabSetFollowsSavedAndSelectedSets() {
+	
+		final TabSetsState state = new TabSetsState();
+		state.putTabSet("First", Collections.singletonList("src/A.java"), null);
+		assertNotNull(state.getCurrentTabSet());
+		assertEquals("First", state.getCurrentTabSet().name);
+		state.putTabSet("Second", Collections.singletonList("src/B.java"), null);
+		assertEquals("Second", state.getCurrentTabSet().name);
+		state.setCurrentTabSet("  first  ");
+		assertEquals("First", state.getCurrentTabSet().name);
+		state.setCurrentTabSet("missing");
+		assertNull(state.getCurrentTabSet());
+	}
+	
+	/**
+	 * Verifies adding paths: missing paths are appended, existing ones are skipped case-insensitively.
+	 */
+	@Test
+	public void addFilePathsAppendsMissingAndSkipsExisting() {
+	
+		final TabSetsState state = new TabSetsState();
+		final TabSet tabSet = state.putTabSet("Work", Collections.singletonList("src/A.java"), "src/A.java");
+		final int added = state.addFilePaths(tabSet, Arrays.asList("SRC/a.java", "src/B.java", null));
+		assertEquals(1, added);
+		assertEquals(Arrays.asList("src/A.java", "src/B.java"), tabSet.filePaths);
+		assertEquals("src/A.java", tabSet.selectedFilePath);
+	}
+	
+	/**
+	 * Verifies removing paths: matching paths are removed, the selected file is cleared, and an empty set is kept.
+	 */
+	@Test
+	public void removeFilePathsClearsSelectedAndKeepsEmptySet() {
+	
+		final TabSetsState state = new TabSetsState();
+		final TabSet tabSet = state.putTabSet("Work", Arrays.asList("src/A.java", "src/B.java"), "src/B.java");
+		final int firstRemoved = state.removeFilePaths(tabSet, Collections.singletonList("SRC/b.java"));
+		assertEquals(1, firstRemoved);
+		assertEquals(Collections.singletonList("src/A.java"), tabSet.filePaths);
+		assertNull(tabSet.selectedFilePath);
+		final int secondRemoved = state.removeFilePaths(tabSet, Collections.singletonList("src/A.java"));
+		assertEquals(1, secondRemoved);
+		assertTrue(tabSet.filePaths.isEmpty());
+		assertEquals(1, state.getTabSets().size());
+		assertEquals("Work", state.getCurrentTabSet().name);
+	}
+	
+	/**
 	 * Verifies that loading a state with a {@code null} tab set list produces an empty valid state.
 	 */
 	@Test
@@ -94,6 +145,8 @@ public final class TabSetsStateTest {
 		assertEquals("Work", found.name);
 		assertEquals(Arrays.asList("src/A.java", "src/B.java"), found.filePaths);
 		assertEquals("src/B.java", found.selectedFilePath);
+		assertNotNull(restored.getCurrentTabSet());
+		assertEquals("Work", restored.getCurrentTabSet().name);
 	}
 	
 	/**

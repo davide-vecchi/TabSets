@@ -89,6 +89,28 @@ public final class TabSetsState implements PersistentStateComponent<TabSetsState
 	}
 	
 	/**
+	 * Returns the current tab set: the set last saved, updated, loaded or explicitly made current.
+	 *
+	 * @return the current tab set, or {@code null} when no current set exists.
+	 */
+	public TabSet getCurrentTabSet() {
+	
+		final TabSet result = this.state.currentTabSetName == null ? null : findByName(this.state.currentTabSetName);
+		return result;
+	}
+	
+	/**
+	 * Marks the existing tab set with the given name as the current tab set.
+	 *
+	 * @param name the name of the tab set to make current, or {@code null} to clear the current set.
+	 */
+	public void setCurrentTabSet(String name) {
+	
+		final TabSet tabSet = findByName(name);
+		this.state.currentTabSetName = tabSet == null ? null : tabSet.name;
+	}
+	
+	/**
 	 * Returns a copy of the list of saved tab sets in insertion order.
 	 *
 	 * @return a new list with the saved tab sets.
@@ -119,7 +141,7 @@ public final class TabSetsState implements PersistentStateComponent<TabSetsState
 	
 	/**
 	 * Adds a new tab set or replaces the data of the existing tab set with the same normalized name, keeping the entry
-	 * count unchanged.
+	 * count unchanged, and makes it the current tab set.
 	 *
 	 * @param name the name of the tab set, trimmed before use.<br>
 	 *
@@ -149,6 +171,98 @@ public final class TabSetsState implements PersistentStateComponent<TabSetsState
 			existing.selectedFilePath = selectedFilePath;
 			result = existing;
 		}
+		this.state.currentTabSetName = result.name;
+		return result;
+	}
+	
+	/**
+	 * Appends the given stored paths to the tab set, skipping paths already present (matched case-insensitively).
+	 *
+	 * @param tabSet the tab set to add the paths to.<br>
+	 *
+	 * @param storedPaths the stored paths to append.
+	 *
+	 * @return the number of paths actually added.
+	 */
+	public int addFilePaths(TabSet tabSet, List<String> storedPaths) {
+	
+		int addedCount = 0;
+		if (tabSet.filePaths == null) {
+		
+			tabSet.filePaths = new ArrayList<>();
+		}
+		for (String storedPath : storedPaths) {
+		
+			if (storedPath != null && ! containsPath(tabSet.filePaths, storedPath)) {
+			
+				tabSet.filePaths.add(storedPath);
+				addedCount++;
+			}
+		}
+		final int result = addedCount;
+		return result;
+	}
+	
+	/**
+	 * Removes the given stored paths from the tab set, matching case-insensitively; when the selected file is removed,
+	 * {@code selectedFilePath} becomes {@code null}. An empty result keeps the tab set.
+	 *
+	 * @param tabSet the tab set to remove the paths from.<br>
+	 *
+	 * @param storedPaths the stored paths to remove.
+	 *
+	 * @return the number of paths actually removed.
+	 */
+	public int removeFilePaths(TabSet tabSet, List<String> storedPaths) {
+	
+		int removedCount = 0;
+		if (tabSet.filePaths != null) {
+		
+			final List<String> remaining = new ArrayList<>();
+			for (String existingPath : tabSet.filePaths) {
+			
+				if (containsPath(storedPaths, existingPath)) {
+				
+					removedCount++;
+					if (tabSet.selectedFilePath != null && samePath(tabSet.selectedFilePath, existingPath)) {
+					
+						tabSet.selectedFilePath = null;
+					}
+				}
+				else {
+				
+					remaining.add(existingPath);
+				}
+			}
+			tabSet.filePaths = remaining;
+		}
+		final int result = removedCount;
+		return result;
+	}
+	
+	/**
+	 * Returns whether any of the given stored paths is present in the tab set.
+	 *
+	 * @param tabSet the tab set to inspect.<br>
+	 *
+	 * @param storedPaths the stored paths to look for.
+	 *
+	 * @return {@code true} when at least one path is present in the tab set.
+	 */
+	public boolean containsAnyPath(TabSet tabSet, List<String> storedPaths) {
+	
+		boolean result = false;
+		if (tabSet.filePaths != null) {
+		
+			for (String storedPath : storedPaths) {
+			
+				if (containsPath(tabSet.filePaths, storedPath)) {
+				
+					result = true;
+					break;
+				}
+			}
+		}
 		return result;
 	}
 	
@@ -177,6 +291,55 @@ public final class TabSetsState implements PersistentStateComponent<TabSetsState
 		
 			this.state.tabSets = new ArrayList<>();
 		}
+		for (TabSet tabSet : this.state.tabSets) {
+		
+			if (tabSet != null && tabSet.filePaths == null) {
+			
+				tabSet.filePaths = new ArrayList<>();
+			}
+		}
+		if (this.state.currentTabSetName != null && findByName(this.state.currentTabSetName) == null) {
+		
+			this.state.currentTabSetName = null;
+		}
+	}
+	
+	/**
+	 * Returns whether the two stored paths are equal, ignoring case.
+	 *
+	 * @param firstPath the first path, may be {@code null}.<br>
+	 *
+	 * @param secondPath the second path, may be {@code null}.
+	 *
+	 * @return {@code true} when both paths are non-null and equal ignoring case.
+	 */
+	private static boolean samePath(String firstPath, String secondPath) {
+	
+		final boolean result = firstPath != null && secondPath != null && firstPath.equalsIgnoreCase(secondPath);
+		return result;
+	}
+	
+	/**
+	 * Returns whether a list of paths contains a path equal ignoring case.
+	 *
+	 * @param paths the paths to search, never {@code null}.<br>
+	 *
+	 * @param path the path to look for, may be {@code null}.
+	 *
+	 * @return {@code true} when a matching path is found.
+	 */
+	private static boolean containsPath(List<String> paths, String path) {
+	
+		boolean result = false;
+		for (String candidate : paths) {
+		
+			if (samePath(candidate, path)) {
+			
+				result = true;
+				break;
+			}
+		}
+		return result;
 	}
 	
 	/**
@@ -188,6 +351,11 @@ public final class TabSetsState implements PersistentStateComponent<TabSetsState
 		 * Saved tab sets in insertion order.
 		 */
 		public List<TabSet> tabSets = new ArrayList<>();
+		
+		/**
+		 * Display name of the current tab set (last saved, updated, loaded or made current), or {@code null}.
+		 */
+		public String currentTabSetName = null;
 		
 	}
 	

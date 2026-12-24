@@ -296,6 +296,7 @@ public final class TabSetsDialog extends DialogWrapper {
 		}
 		else {
 		
+			this.state.setCurrentTabSet(tabSet.name);
 			TabSetService.load(this.project, tabSet, closeEditorsOnLoad);
 			result = true;
 		}
