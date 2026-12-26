@@ -16,4 +16,4 @@
 - Combined dialog extended to five operations in a two-column grid: Add tab to existing tab set and Add tab to new tab set are available alongside Save, Update and Load; the Load checkbox is inside the Load card.
 - Tools > TabSets: Add Active Tab to Existing Tab Set... and Add Active Tab to New Tab Set....
 - Editor tab context menu: Add Tab to New Tab Set...; Add Tab to Current Set and Add All Open Tabs to Current Set fall back to the shared dialog when no current tab set exists.
-- All menu entries (Tools > TabSets Save/Update/Load and Add Active Tab entries, and the editor tab actions and fallbacks) open the dialog locked to their operation, with all other radios disabled, and the dialog title matches the menu entry that opened it.
+- All menu entries open the dialog with their compatible operations enabled (tab-target entries: Add to existing/new; Tools Save/Update/Load: Save/Update/Load; Add All Open Tabs fallback: Save only), with other radios disabled, and the dialog title matches the opening menu entry.

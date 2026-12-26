@@ -11,6 +11,7 @@ import com.intellij.openapi.project.Project;
 import com.intellij.openapi.vfs.VirtualFile;
 import org.jetbrains.annotations.NotNull;
 
+import java.util.EnumSet;
 import java.util.List;
 
 /**
@@ -88,7 +89,7 @@ public final class AddTabToCurrentSetAction extends AnAction {
 				
 					final Operation initialOperation = state.getNames().isEmpty() ? Operation.ADD_TO_NEW : Operation.ADD_TO_EXISTING;
 					
-					final TabSetsDialog dialog = new TabSetsDialog(project, initialOperation, files, initialOperation, "Add Tab to Current Set");
+					final TabSetsDialog dialog = new TabSetsDialog(project, initialOperation, files, EnumSet.of(Operation.ADD_TO_EXISTING, Operation.ADD_TO_NEW), "Add Tab to Current Set");
 					
 					dialog.showAndGet();
 				}

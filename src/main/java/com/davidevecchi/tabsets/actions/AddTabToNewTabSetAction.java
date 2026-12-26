@@ -10,6 +10,7 @@ import com.intellij.openapi.project.Project;
 import com.intellij.openapi.vfs.VirtualFile;
 import org.jetbrains.annotations.NotNull;
 
+import java.util.EnumSet;
 import java.util.List;
 
 /**
@@ -79,7 +80,7 @@ public final class AddTabToNewTabSetAction extends AnAction {
 			
 			if (! files.isEmpty()) {
 			
-				final TabSetsDialog dialog = new TabSetsDialog(project, Operation.ADD_TO_NEW, files, Operation.ADD_TO_NEW, "Add Tab to New Tab Set");
+				final TabSetsDialog dialog = new TabSetsDialog(project, Operation.ADD_TO_NEW, files, EnumSet.of(Operation.ADD_TO_EXISTING, Operation.ADD_TO_NEW), "Add Tab to New Tab Set");
 				
 				dialog.showAndGet();
 			}

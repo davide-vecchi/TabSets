@@ -12,6 +12,7 @@ import com.intellij.openapi.project.Project;
 import com.intellij.openapi.vfs.VirtualFile;
 import org.jetbrains.annotations.NotNull;
 
+import java.util.EnumSet;
 import java.util.List;
 
 /**
@@ -83,7 +84,7 @@ public final class AddAllOpenTabsToCurrentSetAction extends AnAction {
 			
 				final List<VirtualFile> files = TabSetService.getContextFiles(project, event.getDataContext());
 				
-				final TabSetsDialog dialog = new TabSetsDialog(project, Operation.SAVE, files, Operation.SAVE, "Add All Open Tabs to Current Set");
+				final TabSetsDialog dialog = new TabSetsDialog(project, Operation.SAVE, files, EnumSet.of(Operation.SAVE), "Add All Open Tabs to Current Set");
 				
 				dialog.showAndGet();
 			}

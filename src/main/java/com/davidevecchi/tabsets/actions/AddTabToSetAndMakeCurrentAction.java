@@ -11,6 +11,7 @@ import com.intellij.openapi.project.Project;
 import com.intellij.openapi.vfs.VirtualFile;
 import org.jetbrains.annotations.NotNull;
 
+import java.util.EnumSet;
 import java.util.List;
 
 /**
@@ -82,7 +83,7 @@ public final class AddTabToSetAndMakeCurrentAction extends AnAction {
 			
 			if (! files.isEmpty()) {
 			
-				final TabSetsDialog dialog = new TabSetsDialog(project, Operation.ADD_TO_EXISTING, files, Operation.ADD_TO_EXISTING, "Add Tab to Set and Make Set Current");
+				final TabSetsDialog dialog = new TabSetsDialog(project, Operation.ADD_TO_EXISTING, files, EnumSet.of(Operation.ADD_TO_EXISTING, Operation.ADD_TO_NEW), "Add Tab to Set and Make Set Current");
 				
 				dialog.showAndGet();
 			}

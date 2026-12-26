@@ -8,7 +8,9 @@ import org.junit.Test;
 
 import java.util.Arrays;
 import java.util.Collections;
+import java.util.EnumSet;
 import java.util.List;
+import java.util.Set;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
@@ -282,27 +284,44 @@ public final class TabSetsStateTest {
 	}
 	
 	/**
-	 * Verifies that a locked dialog enables only the locked operation while an unlocked dialog enables every available
-	 * one.
+	 * Verifies that the dialog enables only available operations belonging to the entry point's allowed set.
 	 */
 	@Test
-	public void lockedDialogEnablesOnlyLockedOperation() {
+	public void allowedOperationsEnableOnlyCompatibleAvailableOperations() {
 	
-		assertTrue(TabSetsDialog.isOperationEnabled(Operation.ADD_TO_NEW, Operation.ADD_TO_NEW, true, true));
+		final Set<Operation> tabTarget = EnumSet.of(Operation.ADD_TO_EXISTING, Operation.ADD_TO_NEW);
 		
-		assertFalse(TabSetsDialog.isOperationEnabled(Operation.ADD_TO_EXISTING, Operation.ADD_TO_NEW, true, true));
+		final Set<Operation> wholeSet = EnumSet.of(Operation.SAVE, Operation.UPDATE, Operation.LOAD);
 		
-		assertFalse(TabSetsDialog.isOperationEnabled(Operation.SAVE, Operation.ADD_TO_NEW, true, true));
+		final Set<Operation> saveOnly = EnumSet.of(Operation.SAVE);
 		
-		assertFalse(TabSetsDialog.isOperationEnabled(Operation.UPDATE, Operation.ADD_TO_NEW, true, true));
+		assertTrue(TabSetsDialog.isOperationEnabled(Operation.ADD_TO_NEW, tabTarget, true, true));
 		
-		assertFalse(TabSetsDialog.isOperationEnabled(Operation.LOAD, Operation.ADD_TO_NEW, true, true));
+		assertTrue(TabSetsDialog.isOperationEnabled(Operation.ADD_TO_EXISTING, tabTarget, true, true));
 		
-		assertTrue(TabSetsDialog.isOperationEnabled(Operation.UPDATE, null, true, true));
+		assertFalse(TabSetsDialog.isOperationEnabled(Operation.ADD_TO_EXISTING, tabTarget, false, true));
 		
-		assertFalse(TabSetsDialog.isOperationEnabled(Operation.UPDATE, null, false, true));
+		assertFalse(TabSetsDialog.isOperationEnabled(Operation.SAVE, tabTarget, true, true));
 		
-		assertFalse(TabSetsDialog.isOperationEnabled(Operation.ADD_TO_NEW, Operation.ADD_TO_NEW, true, false));
+		assertFalse(TabSetsDialog.isOperationEnabled(Operation.UPDATE, tabTarget, true, true));
+		
+		assertFalse(TabSetsDialog.isOperationEnabled(Operation.LOAD, tabTarget, true, true));
+		
+		assertTrue(TabSetsDialog.isOperationEnabled(Operation.SAVE, wholeSet, false, false));
+		
+		assertTrue(TabSetsDialog.isOperationEnabled(Operation.UPDATE, wholeSet, true, true));
+		
+		assertTrue(TabSetsDialog.isOperationEnabled(Operation.LOAD, wholeSet, true, false));
+		
+		assertFalse(TabSetsDialog.isOperationEnabled(Operation.UPDATE, wholeSet, false, true));
+		
+		assertFalse(TabSetsDialog.isOperationEnabled(Operation.ADD_TO_NEW, wholeSet, true, true));
+		
+		assertTrue(TabSetsDialog.isOperationEnabled(Operation.SAVE, saveOnly, false, false));
+		
+		assertFalse(TabSetsDialog.isOperationEnabled(Operation.UPDATE, saveOnly, true, true));
+		
+		assertFalse(TabSetsDialog.isOperationEnabled(Operation.ADD_TO_NEW, saveOnly, true, true));
 	}
 	
 }

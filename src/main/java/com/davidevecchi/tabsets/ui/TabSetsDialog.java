@@ -26,6 +26,7 @@ import java.awt.CardLayout;
 import java.awt.GridLayout;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Set;
 
 
 // @formatter:off
@@ -153,11 +154,11 @@ public final class TabSetsDialog extends DialogWrapper {
 	 *
 	 * @param targetFiles {@link #targetFiles}.<br>
 	 *
-	 * @param lockedOperation the only selectable operation, or {@code null} when all available operations are selectable.<br>
+	 * @param allowedOperations the operations selectable in the dialog; the other radios are disabled.<br>
 	 *
 	 * @param dialogTitle the dialog title, matching the menu entry that opened the dialog.
 	 */
-	public TabSetsDialog(Project project, Operation initialOperation, List<VirtualFile> targetFiles, Operation lockedOperation, String dialogTitle) {
+	public TabSetsDialog(Project project, Operation initialOperation, List<VirtualFile> targetFiles, Set<Operation> allowedOperations, String dialogTitle) {
 	
 		super(project, true);
 		
@@ -217,21 +218,17 @@ public final class TabSetsDialog extends DialogWrapper {
 		
 		final boolean hasTargetFiles = ! this.targetFiles.isEmpty();
 		
-		final Operation requestedOperation = lockedOperation == null ? initialOperation : lockedOperation;
+		final Operation resolvedOperation = resolveInitialOperation(initialOperation, hasTabSets, hasTargetFiles);
 		
-		final Operation resolvedOperation = resolveInitialOperation(requestedOperation, hasTabSets, hasTargetFiles);
+		this.saveRadio.setEnabled(isOperationEnabled(Operation.SAVE, allowedOperations, hasTabSets, hasTargetFiles));
 		
-		final Operation effectiveLock = lockedOperation == null ? null : resolvedOperation;
+		this.updateRadio.setEnabled(isOperationEnabled(Operation.UPDATE, allowedOperations, hasTabSets, hasTargetFiles));
 		
-		this.saveRadio.setEnabled(isOperationEnabled(Operation.SAVE, effectiveLock, hasTabSets, hasTargetFiles));
+		this.loadRadio.setEnabled(isOperationEnabled(Operation.LOAD, allowedOperations, hasTabSets, hasTargetFiles));
 		
-		this.updateRadio.setEnabled(isOperationEnabled(Operation.UPDATE, effectiveLock, hasTabSets, hasTargetFiles));
+		this.addExistingRadio.setEnabled(isOperationEnabled(Operation.ADD_TO_EXISTING, allowedOperations, hasTabSets, hasTargetFiles));
 		
-		this.loadRadio.setEnabled(isOperationEnabled(Operation.LOAD, effectiveLock, hasTabSets, hasTargetFiles));
-		
-		this.addExistingRadio.setEnabled(isOperationEnabled(Operation.ADD_TO_EXISTING, effectiveLock, hasTabSets, hasTargetFiles));
-		
-		this.addNewRadio.setEnabled(isOperationEnabled(Operation.ADD_TO_NEW, effectiveLock, hasTabSets, hasTargetFiles));
+		this.addNewRadio.setEnabled(isOperationEnabled(Operation.ADD_TO_NEW, allowedOperations, hasTabSets, hasTargetFiles));
 		
 		selectOperation(resolvedOperation);
 		
@@ -277,12 +274,12 @@ public final class TabSetsDialog extends DialogWrapper {
 	}
 	
 	/**
-	 * Returns whether the given operation's radio button is enabled in the dialog: the operation must be available and,
-	 * when the dialog is locked to an operation, it must be the locked operation.
+	 * Returns whether the given operation's radio button is enabled in the dialog: the operation must be available and
+	 * must belong to the allowed operations of the entry point that opened the dialog.
 	 *
 	 * @param operation the operation to check.<br>
 	 *
-	 * @param lockedOperation the only selectable operation, or {@code null} when the dialog is not locked.<br>
+	 * @param allowedOperations the operations selectable in the dialog.<br>
 	 *
 	 * @param hasTabSets {@code true} when at least one tab set is saved.<br>
 	 *
@@ -290,7 +287,7 @@ public final class TabSetsDialog extends DialogWrapper {
 	 *
 	 * @return {@code true} when the operation's radio button is enabled.
 	 */
-	public static boolean isOperationEnabled(Operation operation, Operation lockedOperation, boolean hasTabSets, boolean hasTargetFiles) {
+	public static boolean isOperationEnabled(Operation operation, Set<Operation> allowedOperations, boolean hasTabSets, boolean hasTargetFiles) {
 	
 		final boolean available = isOperationAvailable(operation, hasTabSets, hasTargetFiles);
 		
@@ -300,13 +297,9 @@ public final class TabSetsDialog extends DialogWrapper {
 		
 			result = false;
 		}
-		else if (lockedOperation != null) {
-		
-			result = operation == lockedOperation;
-		}
 		else {
 		
-			result = true;
+			result = allowedOperations.contains(operation);
 		}
 		return result;
 	}

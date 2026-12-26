@@ -11,7 +11,9 @@ import com.intellij.openapi.project.Project;
 import com.intellij.openapi.vfs.VirtualFile;
 import org.jetbrains.annotations.NotNull;
 
+import java.util.EnumSet;
 import java.util.List;
+import java.util.Set;
 
 /**
  * Base class of the TabSets menu actions; each action opens the combined TabSets dialog on its own operation.
@@ -39,13 +41,13 @@ public abstract class AbstractTabSetAction extends AnAction {
 	private final String dialogTitle;
 	
 	/**
-	 * Whether the dialog is locked to this action's operation.
+	 * The operations selectable in the dialog opened by this action.
 	 */
-	private final boolean lockOperation;
+	private final Set<Operation> allowedOperations;
 	
 	/**
-	 * Creates the action, enabled whenever a project is available and opening the dialog locked to this action's
-	 * operation.
+	 * Creates the action, enabled whenever a project is available and opening the dialog with the whole-set operations
+	 * allowed.
 	 *
 	 * @param operation {@link #operation}.<br>
 	 *
@@ -53,12 +55,12 @@ public abstract class AbstractTabSetAction extends AnAction {
 	 */
 	protected AbstractTabSetAction(Operation operation, String dialogTitle) {
 	
-		this(operation, dialogTitle, false, false, true);
+		this(operation, dialogTitle, false, false, EnumSet.of(Operation.SAVE, Operation.UPDATE, Operation.LOAD));
 	}
 	
 	/**
-	 * Creates the action, optionally requiring an active file and saved tab sets and locking the dialog to its
-	 * operation.
+	 * Creates the action, optionally requiring an active file and saved tab sets and allowing the given operations in
+	 * the dialog.
 	 *
 	 * @param operation {@link #operation}.<br>
 	 *
@@ -68,9 +70,9 @@ public abstract class AbstractTabSetAction extends AnAction {
 	 *
 	 * @param requiresTabSets {@link #requiresTabSets}.<br>
 	 *
-	 * @param lockOperation {@link #lockOperation}.
+	 * @param allowedOperations {@link #allowedOperations}.
 	 */
-	protected AbstractTabSetAction(Operation operation, String dialogTitle, boolean requiresActiveFile, boolean requiresTabSets, boolean lockOperation) {
+	protected AbstractTabSetAction(Operation operation, String dialogTitle, boolean requiresActiveFile, boolean requiresTabSets, Set<Operation> allowedOperations) {
 	
 		super();
 		
@@ -82,7 +84,7 @@ public abstract class AbstractTabSetAction extends AnAction {
 		
 		this.requiresTabSets = requiresTabSets;
 		
-		this.lockOperation = lockOperation;
+		this.allowedOperations = EnumSet.copyOf(allowedOperations);
 	}
 	
 	/**
@@ -139,9 +141,7 @@ public abstract class AbstractTabSetAction extends AnAction {
 		
 			final List<VirtualFile> targetFiles = TabSetService.getActiveFiles(project);
 			
-			final Operation lockedOperation = this.lockOperation ? this.operation : null;
-			
-			final TabSetsDialog dialog = new TabSetsDialog(project, this.operation, targetFiles, lockedOperation, this.dialogTitle);
+			final TabSetsDialog dialog = new TabSetsDialog(project, this.operation, targetFiles, this.allowedOperations, this.dialogTitle);
 			
 			dialog.showAndGet();
 		}
