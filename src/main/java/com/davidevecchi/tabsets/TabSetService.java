@@ -243,7 +243,9 @@ public final class TabSetService {
 		
 		final CaptureResult capture = captureFiles(project, files);
 		
-		final int addedCount = state.addFilePaths(tabSet, capture.filePaths);
+		final List<String> addedPaths = state.addFilePaths(tabSet, capture.filePaths);
+		
+		final int addedCount = addedPaths.size();
 		
 		if (makeCurrent) {
 		
@@ -255,7 +257,9 @@ public final class TabSetService {
 		
 			final String currentSuffix = makeCurrent ? " and made it current" : "";
 			
-			message = "Added " + addedCount + (addedCount == 1 ? " tab" : " tabs") + " to tab set '" + tabSet.name + "'" + currentSuffix + skippedSuffix(capture.skippedFiles) + ".";
+			final String addedText = addedCount == 1 ? "'" + tabName(addedPaths.get(0)) + "'" : addedCount + " tabs";
+			
+			message = "Added " + addedText + " to tab set '" + tabSet.name + "'" + currentSuffix + skippedSuffix(capture.skippedFiles) + ".";
 		}
 		else if (capture.filePaths.isEmpty()) {
 		
@@ -310,13 +314,17 @@ public final class TabSetService {
 		
 			final CaptureResult capture = captureFiles(project, files);
 			
-			final int removedCount = state.removeFilePaths(current, capture.filePaths);
+			final List<String> removedPaths = state.removeFilePaths(current, capture.filePaths);
+			
+			final int removedCount = removedPaths.size();
 			
 			final String message;
 			
 			if (removedCount > 0) {
 			
-				message = "Removed " + removedCount + (removedCount == 1 ? " tab" : " tabs") + " from tab set '" + current.name + "'" + skippedSuffix(capture.skippedFiles) + ".";
+				final String removedText = removedCount == 1 ? "'" + tabName(removedPaths.get(0)) + "'" : removedCount + " tabs";
+				
+				message = "Removed " + removedText + " from tab set '" + current.name + "'" + skippedSuffix(capture.skippedFiles) + ".";
 			}
 			else if (capture.filePaths.isEmpty()) {
 			
@@ -349,13 +357,17 @@ public final class TabSetService {
 		
 			final CaptureResult capture = capture(project);
 			
-			final int addedCount = state.addFilePaths(current, capture.filePaths);
+			final List<String> addedPaths = state.addFilePaths(current, capture.filePaths);
+			
+			final int addedCount = addedPaths.size();
 			
 			final String message;
 			
 			if (addedCount > 0) {
 			
-				message = "Added " + addedCount + (addedCount == 1 ? " open tab" : " open tabs") + " to current tab set '" + current.name + "'" + skippedSuffix(capture.skippedFiles) + ".";
+				final String addedText = addedCount == 1 ? "'" + tabName(addedPaths.get(0)) + "'" : addedCount + " open tabs";
+				
+				message = "Added " + addedText + " to current tab set '" + current.name + "'" + skippedSuffix(capture.skippedFiles) + ".";
 			}
 			else if (capture.filePaths.isEmpty()) {
 			
@@ -376,9 +388,39 @@ public final class TabSetService {
 	 *
 	 * @return the suffix, or an empty string when no file was skipped.
 	 */
-	private static String skippedSuffix(int skippedFiles) {
+	public static String skippedSuffix(int skippedFiles) {
 	
 		final String result = skippedFiles > 0 ? "; skipped " + skippedFiles + (skippedFiles == 1 ? " non-local file" : " non-local files") : "";
+		
+		return result;
+	}
+	
+	/**
+	 * Returns the display text for a number of files, singular or plural.
+	 *
+	 * @param files the number of files.
+	 *
+	 * @return the display text, e.g. {@code "1 file"} or {@code "3 files"}.
+	 */
+	public static String fileCountText(int files) {
+	
+		final String result = files + (files == 1 ? " file" : " files");
+		
+		return result;
+	}
+	
+	/**
+	 * Returns the display name of a stored file: its last path segment.
+	 *
+	 * @param storedPath the stored path of the file.
+	 *
+	 * @return the file name shown in the editor tab.
+	 */
+	public static String tabName(String storedPath) {
+	
+		final String normalizedPath = storedPath.replace('\\', '/');
+		
+		final String result = normalizedPath.substring(normalizedPath.lastIndexOf('/') + 1);
 		
 		return result;
 	}
@@ -657,11 +699,13 @@ public final class TabSetService {
 				
 				if (skippedFiles > 0) {
 				
-					message = "Loaded tab set '" + tabSetName + "' (" + resolvedFiles.size() + " files); skipped " + skippedFiles + " missing or non-local files.";
+					final String skippedText = skippedFiles == 1 ? " missing or non-local file" : " missing or non-local files";
+					
+					message = "Loaded tab set '" + tabSetName + "' (" + fileCountText(resolvedFiles.size()) + "); skipped " + skippedFiles + skippedText + ".";
 				}
 				else {
 				
-					message = "Loaded tab set '" + tabSetName + "' (" + resolvedFiles.size() + " files).";
+					message = "Loaded tab set '" + tabSetName + "' (" + fileCountText(resolvedFiles.size()) + ").";
 				}
 				notify(project, message, NotificationType.INFORMATION);
 			}

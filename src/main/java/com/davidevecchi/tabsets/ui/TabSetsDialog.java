@@ -688,16 +688,8 @@ public final class TabSetsDialog extends DialogWrapper {
 	
 		final String action = overwritten ? "Updated" : "Saved";
 		
-		final String message;
+		final String message = action + " tab set '" + saved.name + "' (" + TabSetService.fileCountText(saved.filePaths.size()) + ")" + TabSetService.skippedSuffix(skippedFiles) + ".";
 		
-		if (skippedFiles > 0) {
-		
-			message = action + " tab set '" + saved.name + "' (" + saved.filePaths.size() + " files); skipped " + skippedFiles + " non-local files.";
-		}
-		else {
-		
-			message = action + " tab set '" + saved.name + "' (" + saved.filePaths.size() + " files).";
-		}
 		TabSetService.notify(this.project, message, NotificationType.INFORMATION);
 	}
 	
@@ -710,17 +702,7 @@ public final class TabSetsDialog extends DialogWrapper {
 	 */
 	private void notifyCreated(TabSet created, int skippedFiles) {
 	
-		final String skippedSuffix;
-		
-		if (skippedFiles > 0) {
-		
-			skippedSuffix = "; skipped " + skippedFiles + (skippedFiles == 1 ? " non-local file" : " non-local files");
-		}
-		else {
-		
-			skippedSuffix = "";
-		}
-		final String message = "Created tab set '" + created.name + "' (" + created.filePaths.size() + " files)" + skippedSuffix + ".";
+		final String message = "Created tab set '" + created.name + "' (" + TabSetService.fileCountText(created.filePaths.size()) + ")" + TabSetService.skippedSuffix(skippedFiles) + ".";
 		
 		TabSetService.notify(this.project, message, NotificationType.INFORMATION);
 	}

@@ -203,11 +203,11 @@ public final class TabSetsState implements PersistentStateComponent<TabSetsState
 	 *
 	 * @param storedPaths the stored paths to append.
 	 *
-	 * @return the number of paths actually added.
+	 * @return the stored paths actually added, in input order.
 	 */
-	public int addFilePaths(TabSet tabSet, List<String> storedPaths) {
+	public List<String> addFilePaths(TabSet tabSet, List<String> storedPaths) {
 	
-		int addedCount = 0;
+		final List<String> result = new ArrayList<>();
 		
 		if (tabSet.filePaths == null) {
 		
@@ -219,11 +219,9 @@ public final class TabSetsState implements PersistentStateComponent<TabSetsState
 			
 				tabSet.filePaths.add(storedPath);
 				
-				addedCount++;
+				result.add(storedPath);
 			}
 		}
-		final int result = addedCount;
-		
 		return result;
 	}
 	
@@ -235,11 +233,11 @@ public final class TabSetsState implements PersistentStateComponent<TabSetsState
 	 *
 	 * @param storedPaths the stored paths to remove.
 	 *
-	 * @return the number of paths actually removed.
+	 * @return the stored paths actually removed, in tab set order.
 	 */
-	public int removeFilePaths(TabSet tabSet, List<String> storedPaths) {
+	public List<String> removeFilePaths(TabSet tabSet, List<String> storedPaths) {
 	
-		int removedCount = 0;
+		final List<String> result = new ArrayList<>();
 		
 		if (tabSet.filePaths != null) {
 		
@@ -249,7 +247,7 @@ public final class TabSetsState implements PersistentStateComponent<TabSetsState
 			
 				if (containsPath(storedPaths, existingPath)) {
 				
-					removedCount++;
+					result.add(existingPath);
 					
 					if (tabSet.selectedFilePath != null && samePath(tabSet.selectedFilePath, existingPath)) {
 					
@@ -263,8 +261,6 @@ public final class TabSetsState implements PersistentStateComponent<TabSetsState
 			}
 			tabSet.filePaths = remaining;
 		}
-		final int result = removedCount;
-		
 		return result;
 	}
 	

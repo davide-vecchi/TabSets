@@ -123,9 +123,9 @@ public final class TabSetsStateTest {
 		
 		final TabSet tabSet = state.putTabSet("Work", Collections.singletonList("src/A.java"), "src/A.java");
 		
-		final int added = state.addFilePaths(tabSet, Arrays.asList("SRC/a.java", "src/B.java", null));
+		final List<String> added = state.addFilePaths(tabSet, Arrays.asList("SRC/a.java", "src/B.java", null));
 		
-		assertEquals(1, added);
+		assertEquals(Collections.singletonList("src/B.java"), added);
 		
 		assertEquals(Arrays.asList("src/A.java", "src/B.java"), tabSet.filePaths);
 		
@@ -142,17 +142,17 @@ public final class TabSetsStateTest {
 		
 		final TabSet tabSet = state.putTabSet("Work", Arrays.asList("src/A.java", "src/B.java"), "src/B.java");
 		
-		final int firstRemoved = state.removeFilePaths(tabSet, Collections.singletonList("SRC/b.java"));
+		final List<String> firstRemoved = state.removeFilePaths(tabSet, Collections.singletonList("SRC/b.java"));
 		
-		assertEquals(1, firstRemoved);
+		assertEquals(Collections.singletonList("src/B.java"), firstRemoved);
 		
 		assertEquals(Collections.singletonList("src/A.java"), tabSet.filePaths);
 		
 		assertNull(tabSet.selectedFilePath);
 		
-		final int secondRemoved = state.removeFilePaths(tabSet, Collections.singletonList("src/A.java"));
+		final List<String> secondRemoved = state.removeFilePaths(tabSet, Collections.singletonList("src/A.java"));
 		
-		assertEquals(1, secondRemoved);
+		assertEquals(Collections.singletonList("src/A.java"), secondRemoved);
 		
 		assertTrue(tabSet.filePaths.isEmpty());
 		
@@ -322,6 +322,45 @@ public final class TabSetsStateTest {
 		assertFalse(TabSetsDialog.isOperationEnabled(Operation.UPDATE, saveOnly, true, true));
 		
 		assertFalse(TabSetsDialog.isOperationEnabled(Operation.ADD_TO_NEW, saveOnly, true, true));
+	}
+	
+	/**
+	 * Verifies that tab names are the last path segment for project-relative and absolute stored paths.
+	 */
+	@Test
+	public void tabNameUsesLastStoredPathSegment() {
+	
+		assertEquals("A.java", TabSetService.tabName("src/A.java"));
+		
+		assertEquals("B.kt", TabSetService.tabName("H:/Other/B.kt"));
+		
+		assertEquals("C", TabSetService.tabName("src/dir/C"));
+	}
+	
+	/**
+	 * Verifies singular and plural file count text used in notifications.
+	 */
+	@Test
+	public void fileCountTextUsesSingularForOneFile() {
+	
+		assertEquals("0 files", TabSetService.fileCountText(0));
+		
+		assertEquals("1 file", TabSetService.fileCountText(1));
+		
+		assertEquals("2 files", TabSetService.fileCountText(2));
+	}
+	
+	/**
+	 * Verifies singular and plural skipped-file suffixes used in notifications.
+	 */
+	@Test
+	public void skippedSuffixUsesSingularForOneFile() {
+	
+		assertEquals("", TabSetService.skippedSuffix(0));
+		
+		assertEquals("; skipped 1 non-local file", TabSetService.skippedSuffix(1));
+		
+		assertEquals("; skipped 2 non-local files", TabSetService.skippedSuffix(2));
 	}
 	
 }
