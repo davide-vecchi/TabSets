@@ -31,6 +31,7 @@ public final class TabSetsState implements PersistentStateComponent<TabSetsState
 	public static TabSetsState getInstance(Project project) {
 	
 		final TabSetsState result = project.getService(TabSetsState.class);
+		
 		return result;
 	}
 	
@@ -44,6 +45,7 @@ public final class TabSetsState implements PersistentStateComponent<TabSetsState
 	public static String normalizeName(String name) {
 	
 		final String result;
+		
 		if (name == null) {
 		
 			result = null;
@@ -51,6 +53,7 @@ public final class TabSetsState implements PersistentStateComponent<TabSetsState
 		else {
 		
 			final String trimmed = name.trim();
+			
 			if (trimmed.isEmpty()) {
 			
 				result = null;
@@ -73,7 +76,9 @@ public final class TabSetsState implements PersistentStateComponent<TabSetsState
 	public TabSet findByName(String name) {
 	
 		final String normalizedName = normalizeName(name);
+		
 		TabSet result = null;
+		
 		if (normalizedName != null) {
 		
 			for (TabSet tabSet : this.state.tabSets) {
@@ -81,6 +86,7 @@ public final class TabSetsState implements PersistentStateComponent<TabSetsState
 				if (tabSet != null && normalizedName.equals(normalizeName(tabSet.name))) {
 				
 					result = tabSet;
+					
 					break;
 				}
 			}
@@ -96,6 +102,7 @@ public final class TabSetsState implements PersistentStateComponent<TabSetsState
 	public TabSet getCurrentTabSet() {
 	
 		final TabSet result = this.state.currentTabSetName == null ? null : findByName(this.state.currentTabSetName);
+		
 		return result;
 	}
 	
@@ -107,6 +114,7 @@ public final class TabSetsState implements PersistentStateComponent<TabSetsState
 	public void setCurrentTabSet(String name) {
 	
 		final TabSet tabSet = findByName(name);
+		
 		this.state.currentTabSetName = tabSet == null ? null : tabSet.name;
 	}
 	
@@ -118,6 +126,7 @@ public final class TabSetsState implements PersistentStateComponent<TabSetsState
 	public List<TabSet> getTabSets() {
 	
 		final List<TabSet> result = new ArrayList<>(this.state.tabSets);
+		
 		return result;
 	}
 	
@@ -129,6 +138,7 @@ public final class TabSetsState implements PersistentStateComponent<TabSetsState
 	public List<String> getNames() {
 	
 		final List<String> result = new ArrayList<>();
+		
 		for (TabSet tabSet : this.state.tabSets) {
 		
 			if (tabSet != null) {
@@ -154,24 +164,35 @@ public final class TabSetsState implements PersistentStateComponent<TabSetsState
 	public TabSet putTabSet(String name, List<String> filePaths, String selectedFilePath) {
 	
 		final String trimmedName = name == null ? "" : name.trim();
+		
 		final TabSet existing = findByName(trimmedName);
+		
 		final TabSet result;
+		
 		if (existing == null) {
 		
 			final TabSet newTabSet = new TabSet();
+			
 			newTabSet.name = trimmedName;
+			
 			newTabSet.filePaths = new ArrayList<>(filePaths);
+			
 			newTabSet.selectedFilePath = selectedFilePath;
+			
 			this.state.tabSets.add(newTabSet);
+			
 			result = newTabSet;
 		}
 		else {
 		
 			existing.filePaths = new ArrayList<>(filePaths);
+			
 			existing.selectedFilePath = selectedFilePath;
+			
 			result = existing;
 		}
 		this.state.currentTabSetName = result.name;
+		
 		return result;
 	}
 	
@@ -187,6 +208,7 @@ public final class TabSetsState implements PersistentStateComponent<TabSetsState
 	public int addFilePaths(TabSet tabSet, List<String> storedPaths) {
 	
 		int addedCount = 0;
+		
 		if (tabSet.filePaths == null) {
 		
 			tabSet.filePaths = new ArrayList<>();
@@ -196,10 +218,12 @@ public final class TabSetsState implements PersistentStateComponent<TabSetsState
 			if (storedPath != null && ! containsPath(tabSet.filePaths, storedPath)) {
 			
 				tabSet.filePaths.add(storedPath);
+				
 				addedCount++;
 			}
 		}
 		final int result = addedCount;
+		
 		return result;
 	}
 	
@@ -216,14 +240,17 @@ public final class TabSetsState implements PersistentStateComponent<TabSetsState
 	public int removeFilePaths(TabSet tabSet, List<String> storedPaths) {
 	
 		int removedCount = 0;
+		
 		if (tabSet.filePaths != null) {
 		
 			final List<String> remaining = new ArrayList<>();
+			
 			for (String existingPath : tabSet.filePaths) {
 			
 				if (containsPath(storedPaths, existingPath)) {
 				
 					removedCount++;
+					
 					if (tabSet.selectedFilePath != null && samePath(tabSet.selectedFilePath, existingPath)) {
 					
 						tabSet.selectedFilePath = null;
@@ -237,6 +264,7 @@ public final class TabSetsState implements PersistentStateComponent<TabSetsState
 			tabSet.filePaths = remaining;
 		}
 		final int result = removedCount;
+		
 		return result;
 	}
 	
@@ -252,6 +280,7 @@ public final class TabSetsState implements PersistentStateComponent<TabSetsState
 	public boolean containsAnyPath(TabSet tabSet, List<String> storedPaths) {
 	
 		boolean result = false;
+		
 		if (tabSet.filePaths != null) {
 		
 			for (String storedPath : storedPaths) {
@@ -259,6 +288,7 @@ public final class TabSetsState implements PersistentStateComponent<TabSetsState
 				if (containsPath(tabSet.filePaths, storedPath)) {
 				
 					result = true;
+					
 					break;
 				}
 			}
@@ -275,6 +305,7 @@ public final class TabSetsState implements PersistentStateComponent<TabSetsState
 	public Data getState() {
 	
 		final Data result = this.state;
+		
 		return result;
 	}
 	
@@ -287,6 +318,7 @@ public final class TabSetsState implements PersistentStateComponent<TabSetsState
 	public void loadState(@NotNull Data state) {
 	
 		this.state = state == null ? new Data() : state;
+		
 		if (this.state.tabSets == null) {
 		
 			this.state.tabSets = new ArrayList<>();
@@ -316,6 +348,7 @@ public final class TabSetsState implements PersistentStateComponent<TabSetsState
 	private static boolean samePath(String firstPath, String secondPath) {
 	
 		final boolean result = firstPath != null && secondPath != null && firstPath.equalsIgnoreCase(secondPath);
+		
 		return result;
 	}
 	
@@ -331,11 +364,13 @@ public final class TabSetsState implements PersistentStateComponent<TabSetsState
 	private static boolean containsPath(List<String> paths, String path) {
 	
 		boolean result = false;
+		
 		for (String candidate : paths) {
 		
 			if (samePath(candidate, path)) {
 			
 				result = true;
+				
 				break;
 			}
 		}

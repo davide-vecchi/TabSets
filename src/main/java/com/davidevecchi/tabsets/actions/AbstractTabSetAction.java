@@ -72,10 +72,15 @@ public abstract class AbstractTabSetAction extends AnAction {
 	protected AbstractTabSetAction(Operation operation, String dialogTitle, boolean requiresActiveFile, boolean requiresTabSets, boolean lockOperation) {
 	
 		super();
+		
 		this.operation = operation;
+		
 		this.dialogTitle = dialogTitle;
+		
 		this.requiresActiveFile = requiresActiveFile;
+		
 		this.requiresTabSets = requiresTabSets;
+		
 		this.lockOperation = lockOperation;
 	}
 	
@@ -88,6 +93,7 @@ public abstract class AbstractTabSetAction extends AnAction {
 	public @NotNull ActionUpdateThread getActionUpdateThread() {
 	
 		final ActionUpdateThread result = ActionUpdateThread.BGT;
+		
 		return result;
 	}
 	
@@ -100,7 +106,9 @@ public abstract class AbstractTabSetAction extends AnAction {
 	public void update(@NotNull AnActionEvent event) {
 	
 		final Project project = event.getProject();
+		
 		final boolean enabled;
+		
 		if (project == null) {
 		
 			enabled = false;
@@ -108,7 +116,9 @@ public abstract class AbstractTabSetAction extends AnAction {
 		else {
 		
 			final boolean activeFileAvailable = ! this.requiresActiveFile || ! TabSetService.getActiveFiles(project).isEmpty();
+			
 			final boolean tabSetsAvailable = ! this.requiresTabSets || ! TabSetsState.getInstance(project).getNames().isEmpty();
+			
 			enabled = activeFileAvailable && tabSetsAvailable;
 		}
 		event.getPresentation().setEnabled(enabled);
@@ -123,11 +133,15 @@ public abstract class AbstractTabSetAction extends AnAction {
 	public void actionPerformed(@NotNull AnActionEvent event) {
 	
 		final Project project = event.getProject();
+		
 		if (project != null) {
 		
 			final List<VirtualFile> targetFiles = TabSetService.getActiveFiles(project);
+			
 			final Operation lockedOperation = this.lockOperation ? this.operation : null;
+			
 			final TabSetsDialog dialog = new TabSetsDialog(project, this.operation, targetFiles, lockedOperation, this.dialogTitle);
+			
 			dialog.showAndGet();
 		}
 	}

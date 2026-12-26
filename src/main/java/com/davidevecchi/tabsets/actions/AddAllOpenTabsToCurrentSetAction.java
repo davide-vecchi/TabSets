@@ -37,6 +37,7 @@ public final class AddAllOpenTabsToCurrentSetAction extends AnAction {
 	public @NotNull ActionUpdateThread getActionUpdateThread() {
 	
 		final ActionUpdateThread result = ActionUpdateThread.EDT;
+		
 		return result;
 	}
 	
@@ -49,7 +50,9 @@ public final class AddAllOpenTabsToCurrentSetAction extends AnAction {
 	public void update(@NotNull AnActionEvent event) {
 	
 		final Project project = event.getProject();
+		
 		final boolean enabled;
+		
 		if (project == null) {
 		
 			enabled = false;
@@ -71,13 +74,17 @@ public final class AddAllOpenTabsToCurrentSetAction extends AnAction {
 	public void actionPerformed(@NotNull AnActionEvent event) {
 	
 		final Project project = event.getProject();
+		
 		if (project != null) {
 		
 			final TabSetsState state = TabSetsState.getInstance(project);
+			
 			if (state.getCurrentTabSet() == null) {
 			
 				final List<VirtualFile> files = TabSetService.getContextFiles(project, event.getDataContext());
+				
 				final TabSetsDialog dialog = new TabSetsDialog(project, Operation.SAVE, files, Operation.SAVE, "Add All Open Tabs to Current Set");
+				
 				dialog.showAndGet();
 			}
 			else {

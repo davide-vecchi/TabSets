@@ -28,7 +28,9 @@ public final class TabSetsStateTest {
 	public void normalizeNameTrimsAndLowercases() {
 	
 		assertNull(TabSetsState.normalizeName(null));
+		
 		assertNull(TabSetsState.normalizeName("   "));
+		
 		assertEquals("work", TabSetsState.normalizeName("  Work  "));
 	}
 	
@@ -39,12 +41,19 @@ public final class TabSetsStateTest {
 	public void saveKeepsDisplayNameAndFindsCaseInsensitively() {
 	
 		final TabSetsState state = new TabSetsState();
+		
 		final TabSet saved = state.putTabSet("  Work  ", Arrays.asList("src/A.java", "src/B.java"), "src/B.java");
+		
 		final TabSet found = state.findByName("WORK");
+		
 		assertNotNull(found);
+		
 		assertEquals(saved, found);
+		
 		assertEquals("Work", found.name);
+		
 		assertEquals(Arrays.asList("src/A.java", "src/B.java"), found.filePaths);
+		
 		assertEquals("src/B.java", found.selectedFilePath);
 	}
 	
@@ -55,14 +64,23 @@ public final class TabSetsStateTest {
 	public void overwriteReplacesInPlaceWithoutDuplicates() {
 	
 		final TabSetsState state = new TabSetsState();
+		
 		state.putTabSet("Work", Collections.singletonList("src/A.java"), "src/A.java");
+		
 		state.putTabSet("  work  ", Arrays.asList("src/C.java", "src/D.java"), "src/D.java");
+		
 		assertEquals(1, state.getTabSets().size());
+		
 		final TabSet found = state.findByName("WORK");
+		
 		assertNotNull(found);
+		
 		assertEquals("Work", found.name);
+		
 		assertEquals(Arrays.asList("src/C.java", "src/D.java"), found.filePaths);
+		
 		assertEquals("src/D.java", found.selectedFilePath);
+		
 		assertEquals(Collections.singletonList("Work"), state.getNames());
 	}
 	
@@ -73,14 +91,23 @@ public final class TabSetsStateTest {
 	public void currentTabSetFollowsSavedAndSelectedSets() {
 	
 		final TabSetsState state = new TabSetsState();
+		
 		state.putTabSet("First", Collections.singletonList("src/A.java"), null);
+		
 		assertNotNull(state.getCurrentTabSet());
+		
 		assertEquals("First", state.getCurrentTabSet().name);
+		
 		state.putTabSet("Second", Collections.singletonList("src/B.java"), null);
+		
 		assertEquals("Second", state.getCurrentTabSet().name);
+		
 		state.setCurrentTabSet("  first  ");
+		
 		assertEquals("First", state.getCurrentTabSet().name);
+		
 		state.setCurrentTabSet("missing");
+		
 		assertNull(state.getCurrentTabSet());
 	}
 	
@@ -91,10 +118,15 @@ public final class TabSetsStateTest {
 	public void addFilePathsAppendsMissingAndSkipsExisting() {
 	
 		final TabSetsState state = new TabSetsState();
+		
 		final TabSet tabSet = state.putTabSet("Work", Collections.singletonList("src/A.java"), "src/A.java");
+		
 		final int added = state.addFilePaths(tabSet, Arrays.asList("SRC/a.java", "src/B.java", null));
+		
 		assertEquals(1, added);
+		
 		assertEquals(Arrays.asList("src/A.java", "src/B.java"), tabSet.filePaths);
+		
 		assertEquals("src/A.java", tabSet.selectedFilePath);
 	}
 	
@@ -105,15 +137,25 @@ public final class TabSetsStateTest {
 	public void removeFilePathsClearsSelectedAndKeepsEmptySet() {
 	
 		final TabSetsState state = new TabSetsState();
+		
 		final TabSet tabSet = state.putTabSet("Work", Arrays.asList("src/A.java", "src/B.java"), "src/B.java");
+		
 		final int firstRemoved = state.removeFilePaths(tabSet, Collections.singletonList("SRC/b.java"));
+		
 		assertEquals(1, firstRemoved);
+		
 		assertEquals(Collections.singletonList("src/A.java"), tabSet.filePaths);
+		
 		assertNull(tabSet.selectedFilePath);
+		
 		final int secondRemoved = state.removeFilePaths(tabSet, Collections.singletonList("src/A.java"));
+		
 		assertEquals(1, secondRemoved);
+		
 		assertTrue(tabSet.filePaths.isEmpty());
+		
 		assertEquals(1, state.getTabSets().size());
+		
 		assertEquals("Work", state.getCurrentTabSet().name);
 	}
 	
@@ -124,9 +166,13 @@ public final class TabSetsStateTest {
 	public void loadStateWithNullListProducesEmptyList() {
 	
 		final TabSetsState state = new TabSetsState();
+		
 		final TabSetsState.Data data = new TabSetsState.Data();
+		
 		data.tabSets = null;
+		
 		state.loadState(data);
+		
 		assertTrue(state.getTabSets().isEmpty());
 	}
 	
@@ -137,18 +183,31 @@ public final class TabSetsStateTest {
 	public void stateSerializesAndDeserializesThroughXml() {
 	
 		final TabSetsState state = new TabSetsState();
+		
 		state.putTabSet("Work", Arrays.asList("src/A.java", "src/B.java"), "src/B.java");
+		
 		final Element element = XmlSerializer.serialize(state.getState());
+		
 		final TabSetsState.Data restoredData = XmlSerializer.deserialize(element, TabSetsState.Data.class);
+		
 		final TabSetsState restored = new TabSetsState();
+		
 		restored.loadState(restoredData);
+		
 		assertEquals(1, restored.getTabSets().size());
+		
 		final TabSet found = restored.findByName("work");
+		
 		assertNotNull(found);
+		
 		assertEquals("Work", found.name);
+		
 		assertEquals(Arrays.asList("src/A.java", "src/B.java"), found.filePaths);
+		
 		assertEquals("src/B.java", found.selectedFilePath);
+		
 		assertNotNull(restored.getCurrentTabSet());
+		
 		assertEquals("Work", restored.getCurrentTabSet().name);
 	}
 	
@@ -159,8 +218,11 @@ public final class TabSetsStateTest {
 	public void pathsAreStoredRelativeInsideProjectAndAbsoluteOutside() {
 	
 		final String basePath = "H:/Work/Project";
+		
 		assertEquals("src/A.java", TabSetService.toStoredPath(basePath, "H:/Work/Project/src/A.java"));
+		
 		assertEquals("H:/Other/B.java", TabSetService.toStoredPath(basePath, "H:/Other/B.java"));
+		
 		assertEquals("src/A.java", TabSetService.toStoredPath("H:\\Work\\Project", "H:\\Work\\Project\\src\\A.java"));
 	}
 	
@@ -171,8 +233,11 @@ public final class TabSetsStateTest {
 	public void storedPathsResolveAgainstProjectBase() {
 	
 		final String basePath = "H:/Work/Project";
+		
 		assertEquals("H:/Work/Project/src/A.java", TabSetService.resolveStoredPath(basePath, "src/A.java"));
+		
 		assertEquals("H:/Other/B.java", TabSetService.resolveStoredPath(basePath, "H:/Other/B.java"));
+		
 		assertNull(TabSetService.resolveStoredPath(basePath, null));
 	}
 	
@@ -183,13 +248,21 @@ public final class TabSetsStateTest {
 	public void dialogOperationAvailabilityDependsOnSetsAndTargetFiles() {
 	
 		assertTrue(TabSetsDialog.isOperationAvailable(Operation.SAVE, false, false));
+		
 		assertFalse(TabSetsDialog.isOperationAvailable(Operation.UPDATE, false, true));
+		
 		assertTrue(TabSetsDialog.isOperationAvailable(Operation.UPDATE, true, false));
+		
 		assertTrue(TabSetsDialog.isOperationAvailable(Operation.LOAD, true, false));
+		
 		assertFalse(TabSetsDialog.isOperationAvailable(Operation.ADD_TO_EXISTING, true, false));
+		
 		assertFalse(TabSetsDialog.isOperationAvailable(Operation.ADD_TO_EXISTING, false, true));
+		
 		assertTrue(TabSetsDialog.isOperationAvailable(Operation.ADD_TO_EXISTING, true, true));
+		
 		assertFalse(TabSetsDialog.isOperationAvailable(Operation.ADD_TO_NEW, false, false));
+		
 		assertTrue(TabSetsDialog.isOperationAvailable(Operation.ADD_TO_NEW, false, true));
 	}
 	
@@ -200,8 +273,11 @@ public final class TabSetsStateTest {
 	public void initialOperationFallsBackToSaveWhenUnavailable() {
 	
 		assertEquals(Operation.UPDATE, TabSetsDialog.resolveInitialOperation(Operation.UPDATE, true, false));
+		
 		assertEquals(Operation.ADD_TO_NEW, TabSetsDialog.resolveInitialOperation(Operation.ADD_TO_NEW, false, true));
+		
 		assertEquals(Operation.SAVE, TabSetsDialog.resolveInitialOperation(Operation.UPDATE, false, true));
+		
 		assertEquals(Operation.SAVE, TabSetsDialog.resolveInitialOperation(Operation.ADD_TO_NEW, true, false));
 	}
 	
@@ -213,12 +289,19 @@ public final class TabSetsStateTest {
 	public void lockedDialogEnablesOnlyLockedOperation() {
 	
 		assertTrue(TabSetsDialog.isOperationEnabled(Operation.ADD_TO_NEW, Operation.ADD_TO_NEW, true, true));
+		
 		assertFalse(TabSetsDialog.isOperationEnabled(Operation.ADD_TO_EXISTING, Operation.ADD_TO_NEW, true, true));
+		
 		assertFalse(TabSetsDialog.isOperationEnabled(Operation.SAVE, Operation.ADD_TO_NEW, true, true));
+		
 		assertFalse(TabSetsDialog.isOperationEnabled(Operation.UPDATE, Operation.ADD_TO_NEW, true, true));
+		
 		assertFalse(TabSetsDialog.isOperationEnabled(Operation.LOAD, Operation.ADD_TO_NEW, true, true));
+		
 		assertTrue(TabSetsDialog.isOperationEnabled(Operation.UPDATE, null, true, true));
+		
 		assertFalse(TabSetsDialog.isOperationEnabled(Operation.UPDATE, null, false, true));
+		
 		assertFalse(TabSetsDialog.isOperationEnabled(Operation.ADD_TO_NEW, Operation.ADD_TO_NEW, true, false));
 	}
 	

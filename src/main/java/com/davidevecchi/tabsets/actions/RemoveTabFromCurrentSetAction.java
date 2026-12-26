@@ -35,6 +35,7 @@ public final class RemoveTabFromCurrentSetAction extends AnAction {
 	public @NotNull ActionUpdateThread getActionUpdateThread() {
 	
 		final ActionUpdateThread result = ActionUpdateThread.EDT;
+		
 		return result;
 	}
 	
@@ -47,7 +48,9 @@ public final class RemoveTabFromCurrentSetAction extends AnAction {
 	public void update(@NotNull AnActionEvent event) {
 	
 		final Project project = event.getProject();
+		
 		final boolean enabled;
+		
 		if (project == null) {
 		
 			enabled = false;
@@ -55,11 +58,15 @@ public final class RemoveTabFromCurrentSetAction extends AnAction {
 		else {
 		
 			final TabSetsState state = TabSetsState.getInstance(project);
+			
 			final TabSet current = state.getCurrentTabSet();
+			
 			final List<VirtualFile> files = TabSetService.getContextFiles(project, event.getDataContext());
+			
 			if (current != null && ! files.isEmpty()) {
 			
 				final CaptureResult capture = TabSetService.captureFiles(project, files);
+				
 				enabled = state.containsAnyPath(current, capture.filePaths);
 			}
 			else {
@@ -79,9 +86,11 @@ public final class RemoveTabFromCurrentSetAction extends AnAction {
 	public void actionPerformed(@NotNull AnActionEvent event) {
 	
 		final Project project = event.getProject();
+		
 		if (project != null) {
 		
 			final List<VirtualFile> files = TabSetService.getContextFiles(project, event.getDataContext());
+			
 			TabSetService.removeTabsFromCurrentSet(project, files);
 		}
 	}

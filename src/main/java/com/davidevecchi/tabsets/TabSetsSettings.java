@@ -25,6 +25,7 @@ public final class TabSetsSettings implements PersistentStateComponent<TabSetsSe
 	public static TabSetsSettings getInstance() {
 	
 		final TabSetsSettings result = ApplicationManager.getApplication().getService(TabSetsSettings.class);
+		
 		return result;
 	}
 	
@@ -36,6 +37,7 @@ public final class TabSetsSettings implements PersistentStateComponent<TabSetsSe
 	public boolean isCloseEditorsOnLoad() {
 	
 		final boolean result = this.state.closeEditorsOnLoad;
+		
 		return result;
 	}
 	
@@ -58,6 +60,7 @@ public final class TabSetsSettings implements PersistentStateComponent<TabSetsSe
 	public Data getState() {
 	
 		final Data result = this.state;
+		
 		return result;
 	}
 	

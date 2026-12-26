@@ -35,6 +35,7 @@ public final class AddTabToSetAndMakeCurrentAction extends AnAction {
 	public @NotNull ActionUpdateThread getActionUpdateThread() {
 	
 		final ActionUpdateThread result = ActionUpdateThread.EDT;
+		
 		return result;
 	}
 	
@@ -47,7 +48,9 @@ public final class AddTabToSetAndMakeCurrentAction extends AnAction {
 	public void update(@NotNull AnActionEvent event) {
 	
 		final Project project = event.getProject();
+		
 		final boolean enabled;
+		
 		if (project == null) {
 		
 			enabled = false;
@@ -55,7 +58,9 @@ public final class AddTabToSetAndMakeCurrentAction extends AnAction {
 		else {
 		
 			final TabSetsState state = TabSetsState.getInstance(project);
+			
 			final List<VirtualFile> files = TabSetService.getContextFiles(project, event.getDataContext());
+			
 			enabled = ! state.getNames().isEmpty() && ! files.isEmpty();
 		}
 		event.getPresentation().setEnabled(enabled);
@@ -70,12 +75,15 @@ public final class AddTabToSetAndMakeCurrentAction extends AnAction {
 	public void actionPerformed(@NotNull AnActionEvent event) {
 	
 		final Project project = event.getProject();
+		
 		if (project != null) {
 		
 			final List<VirtualFile> files = TabSetService.getContextFiles(project, event.getDataContext());
+			
 			if (! files.isEmpty()) {
 			
 				final TabSetsDialog dialog = new TabSetsDialog(project, Operation.ADD_TO_EXISTING, files, Operation.ADD_TO_EXISTING, "Add Tab to Set and Make Set Current");
+				
 				dialog.showAndGet();
 			}
 		}

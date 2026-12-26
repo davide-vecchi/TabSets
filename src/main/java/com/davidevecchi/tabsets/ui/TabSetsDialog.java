@@ -160,47 +160,85 @@ public final class TabSetsDialog extends DialogWrapper {
 	public TabSetsDialog(Project project, Operation initialOperation, List<VirtualFile> targetFiles, Operation lockedOperation, String dialogTitle) {
 	
 		super(project, true);
+		
 		this.project = project;
+		
 		this.state = TabSetsState.getInstance(project);
+		
 		this.targetFiles = new ArrayList<>(targetFiles);
+		
 		final List<String> names = this.state.getNames();
+		
 		final String[] nameArray = names.toArray(new String[0]);
+		
 		this.updateCombo = new ComboBox<>(nameArray);
+		
 		this.updateCombo.setEditable(false);
+		
 		this.loadCombo = new ComboBox<>(nameArray);
+		
 		this.loadCombo.setEditable(false);
+		
 		this.addExistingCombo = new ComboBox<>(nameArray);
+		
 		this.addExistingCombo.setEditable(false);
+		
 		final TabSet current = this.state.getCurrentTabSet();
+		
 		if (current != null) {
 		
 			this.addExistingCombo.setSelectedItem(current.name);
 		}
 		this.closeEditorsCheckBox.setSelected(TabSetsSettings.getInstance().isCloseEditorsOnLoad());
+		
 		final ButtonGroup group = new ButtonGroup();
+		
 		group.add(this.saveRadio);
+		
 		group.add(this.updateRadio);
+		
 		group.add(this.loadRadio);
+		
 		group.add(this.addExistingRadio);
+		
 		group.add(this.addNewRadio);
+		
 		this.saveRadio.addActionListener(event -> showCard(Operation.SAVE));
+		
 		this.updateRadio.addActionListener(event -> showCard(Operation.UPDATE));
+		
 		this.loadRadio.addActionListener(event -> showCard(Operation.LOAD));
+		
 		this.addExistingRadio.addActionListener(event -> showCard(Operation.ADD_TO_EXISTING));
+		
 		this.addNewRadio.addActionListener(event -> showCard(Operation.ADD_TO_NEW));
+		
 		final boolean hasTabSets = ! names.isEmpty();
+		
 		final boolean hasTargetFiles = ! this.targetFiles.isEmpty();
+		
 		final Operation requestedOperation = lockedOperation == null ? initialOperation : lockedOperation;
+		
 		final Operation resolvedOperation = resolveInitialOperation(requestedOperation, hasTabSets, hasTargetFiles);
+		
 		final Operation effectiveLock = lockedOperation == null ? null : resolvedOperation;
+		
 		this.saveRadio.setEnabled(isOperationEnabled(Operation.SAVE, effectiveLock, hasTabSets, hasTargetFiles));
+		
 		this.updateRadio.setEnabled(isOperationEnabled(Operation.UPDATE, effectiveLock, hasTabSets, hasTargetFiles));
+		
 		this.loadRadio.setEnabled(isOperationEnabled(Operation.LOAD, effectiveLock, hasTabSets, hasTargetFiles));
+		
 		this.addExistingRadio.setEnabled(isOperationEnabled(Operation.ADD_TO_EXISTING, effectiveLock, hasTabSets, hasTargetFiles));
+		
 		this.addNewRadio.setEnabled(isOperationEnabled(Operation.ADD_TO_NEW, effectiveLock, hasTabSets, hasTargetFiles));
+		
 		selectOperation(resolvedOperation);
+		
 		setTitle(dialogTitle);
+		
 		init();
+		
 		showCard(resolvedOperation);
 	}
 	
@@ -218,6 +256,7 @@ public final class TabSetsDialog extends DialogWrapper {
 	public static boolean isOperationAvailable(Operation operation, boolean hasTabSets, boolean hasTargetFiles) {
 	
 		final boolean result;
+		
 		if (operation == Operation.SAVE) {
 		
 			result = true;
@@ -254,7 +293,9 @@ public final class TabSetsDialog extends DialogWrapper {
 	public static boolean isOperationEnabled(Operation operation, Operation lockedOperation, boolean hasTabSets, boolean hasTargetFiles) {
 	
 		final boolean available = isOperationAvailable(operation, hasTabSets, hasTargetFiles);
+		
 		final boolean result;
+		
 		if (! available) {
 		
 			result = false;
@@ -285,6 +326,7 @@ public final class TabSetsDialog extends DialogWrapper {
 	public static Operation resolveInitialOperation(Operation requestedOperation, boolean hasTabSets, boolean hasTargetFiles) {
 	
 		final Operation result;
+		
 		if (isOperationAvailable(requestedOperation, hasTabSets, hasTargetFiles)) {
 		
 			result = requestedOperation;
@@ -305,36 +347,64 @@ public final class TabSetsDialog extends DialogWrapper {
 	protected JComponent createCenterPanel() {
 	
 		final JPanel savePanel = new JPanel(new BorderLayout(8, 8));
+		
 		savePanel.add(new JLabel("Name:"), BorderLayout.WEST);
+		
 		savePanel.add(this.nameField, BorderLayout.CENTER);
+		
 		final JPanel updatePanel = new JPanel(new BorderLayout(8, 8));
+		
 		updatePanel.add(new JLabel("Tab set:"), BorderLayout.WEST);
+		
 		updatePanel.add(this.updateCombo, BorderLayout.CENTER);
+		
 		final JPanel loadPanel = new JPanel(new BorderLayout(8, 8));
+		
 		loadPanel.add(new JLabel("Tab set:"), BorderLayout.WEST);
+		
 		loadPanel.add(this.loadCombo, BorderLayout.CENTER);
+		
 		loadPanel.add(this.closeEditorsCheckBox, BorderLayout.SOUTH);
+		
 		final JPanel addExistingPanel = new JPanel(new BorderLayout(8, 8));
+		
 		addExistingPanel.add(new JLabel("Tab set:"), BorderLayout.WEST);
+		
 		addExistingPanel.add(this.addExistingCombo, BorderLayout.CENTER);
+		
 		final JPanel addNewPanel = new JPanel(new BorderLayout(8, 8));
+		
 		addNewPanel.add(new JLabel("Name:"), BorderLayout.WEST);
+		
 		addNewPanel.add(this.addNewNameField, BorderLayout.CENTER);
+		
 		this.cardsPanel.add(savePanel, Operation.SAVE.name());
+		
 		this.cardsPanel.add(updatePanel, Operation.UPDATE.name());
+		
 		this.cardsPanel.add(loadPanel, Operation.LOAD.name());
+		
 		this.cardsPanel.add(addExistingPanel, Operation.ADD_TO_EXISTING.name());
+		
 		this.cardsPanel.add(addNewPanel, Operation.ADD_TO_NEW.name());
+		
 		final JPanel operationPanel = new JPanel(new GridLayout(0, 2, 8, 0));
+		
 		operationPanel.add(this.saveRadio);
+		
 		operationPanel.add(this.updateRadio);
+		
 		operationPanel.add(this.loadRadio);
+		
 		operationPanel.add(this.addExistingRadio);
+		
 		operationPanel.add(this.addNewRadio);
+		
 		final JComponent result = FormBuilder.createFormBuilder()
 			.addLabeledComponent("Operation:", operationPanel)
 			.addComponent(this.cardsPanel, 8)
 			.getPanel();
+			
 		return result;
 	}
 	
@@ -346,8 +416,11 @@ public final class TabSetsDialog extends DialogWrapper {
 	protected void doOKAction() {
 	
 		final boolean closeEditorsOnLoad = this.closeEditorsCheckBox.isSelected();
+		
 		final Operation selectedOperation = getSelectedOperation();
+		
 		final boolean success;
+		
 		if (selectedOperation == Operation.SAVE) {
 		
 			success = handleSave();
@@ -359,6 +432,7 @@ public final class TabSetsDialog extends DialogWrapper {
 		else if (selectedOperation == Operation.LOAD) {
 		
 			TabSetsSettings.getInstance().setCloseEditorsOnLoad(closeEditorsOnLoad);
+			
 			success = handleLoad(closeEditorsOnLoad);
 		}
 		else if (selectedOperation == Operation.ADD_TO_EXISTING) {
@@ -383,6 +457,7 @@ public final class TabSetsDialog extends DialogWrapper {
 	private Operation getSelectedOperation() {
 	
 		final Operation result;
+		
 		if (this.updateRadio.isSelected()) {
 		
 			result = Operation.UPDATE;
@@ -415,35 +490,46 @@ public final class TabSetsDialog extends DialogWrapper {
 	private boolean handleSave() {
 	
 		final CaptureResult capture = TabSetService.capture(this.project);
+		
 		final String name = TabSetsState.normalizeName(this.nameField.getText());
+		
 		final boolean result;
+		
 		if (name == null) {
 		
 			setErrorText("Enter a name for the tab set.");
+			
 			result = false;
 		}
 		else {
 		
 			final TabSet existing = this.state.findByName(name);
+			
 			if (existing != null) {
 			
 				final int answer = Messages.showYesNoDialog(this.project, "A tab set named '" + existing.name + "' already exists. Overwrite it?", "Overwrite Tab Set", Messages.getQuestionIcon());
+				
 				if (answer == Messages.YES) {
 				
 					final TabSet saved = this.state.putTabSet(name, capture.filePaths, capture.selectedFilePath);
+					
 					notifySaved(saved, capture.skippedFiles, true);
+					
 					result = true;
 				}
 				else {
 				
 					setErrorText("Overwrite cancelled. Choose another name or confirm the overwrite.");
+					
 					result = false;
 				}
 			}
 			else {
 			
 				final TabSet saved = this.state.putTabSet(name, capture.filePaths, capture.selectedFilePath);
+				
 				notifySaved(saved, capture.skippedFiles, false);
+				
 				result = true;
 			}
 		}
@@ -458,17 +544,23 @@ public final class TabSetsDialog extends DialogWrapper {
 	private boolean handleUpdate() {
 	
 		final String selectedName = (String) this.updateCombo.getSelectedItem();
+		
 		final boolean result;
+		
 		if (selectedName == null) {
 		
 			setErrorText("There are no saved tab sets to update.");
+			
 			result = false;
 		}
 		else {
 		
 			final CaptureResult capture = TabSetService.capture(this.project);
+			
 			final TabSet saved = this.state.putTabSet(selectedName, capture.filePaths, capture.selectedFilePath);
+			
 			notifySaved(saved, capture.skippedFiles, true);
+			
 			result = true;
 		}
 		return result;
@@ -484,17 +576,23 @@ public final class TabSetsDialog extends DialogWrapper {
 	private boolean handleLoad(boolean closeEditorsOnLoad) {
 	
 		final String selectedName = (String) this.loadCombo.getSelectedItem();
+		
 		final TabSet tabSet = selectedName == null ? null : this.state.findByName(selectedName);
+		
 		final boolean result;
+		
 		if (tabSet == null) {
 		
 			setErrorText("There are no saved tab sets to load.");
+			
 			result = false;
 		}
 		else {
 		
 			this.state.setCurrentTabSet(tabSet.name);
+			
 			TabSetService.load(this.project, tabSet, closeEditorsOnLoad);
+			
 			result = true;
 		}
 		return result;
@@ -509,22 +607,29 @@ public final class TabSetsDialog extends DialogWrapper {
 	private boolean handleAddToExisting() {
 	
 		final String selectedName = (String) this.addExistingCombo.getSelectedItem();
+		
 		final TabSet tabSet = selectedName == null ? null : this.state.findByName(selectedName);
+		
 		final CaptureResult capture = TabSetService.captureFiles(this.project, this.targetFiles);
+		
 		final boolean result;
+		
 		if (tabSet == null) {
 		
 			setErrorText("There are no saved tab sets to add to.");
+			
 			result = false;
 		}
 		else if (capture.filePaths.isEmpty()) {
 		
 			setErrorText("Select a local file to add to the tab set.");
+			
 			result = false;
 		}
 		else {
 		
 			TabSetService.addTabsToSet(this.project, tabSet, this.targetFiles, true);
+			
 			result = true;
 		}
 		return result;
@@ -539,29 +644,39 @@ public final class TabSetsDialog extends DialogWrapper {
 	private boolean handleAddToNew() {
 	
 		final String trimmedName = this.addNewNameField.getText().trim();
+		
 		final TabSet existing = trimmedName.isEmpty() ? null : this.state.findByName(trimmedName);
+		
 		final CaptureResult capture = TabSetService.captureFiles(this.project, this.targetFiles);
+		
 		final boolean result;
+		
 		if (trimmedName.isEmpty()) {
 		
 			setErrorText("Enter a name for the tab set.");
+			
 			result = false;
 		}
 		else if (existing != null) {
 		
 			setErrorText("A tab set named '" + existing.name + "' already exists. Choose another name.");
+			
 			result = false;
 		}
 		else if (capture.filePaths.isEmpty()) {
 		
 			setErrorText("Select a local file to add to the new tab set.");
+			
 			result = false;
 		}
 		else {
 		
 			final String selectedFilePath = capture.filePaths.get(0);
+			
 			final TabSet saved = this.state.putTabSet(trimmedName, capture.filePaths, selectedFilePath);
+			
 			notifyCreated(saved, capture.skippedFiles);
+			
 			result = true;
 		}
 		return result;
@@ -579,7 +694,9 @@ public final class TabSetsDialog extends DialogWrapper {
 	private void notifySaved(TabSet saved, int skippedFiles, boolean overwritten) {
 	
 		final String action = overwritten ? "Updated" : "Saved";
+		
 		final String message;
+		
 		if (skippedFiles > 0) {
 		
 			message = action + " tab set '" + saved.name + "' (" + saved.filePaths.size() + " files); skipped " + skippedFiles + " non-local files.";
@@ -601,6 +718,7 @@ public final class TabSetsDialog extends DialogWrapper {
 	private void notifyCreated(TabSet created, int skippedFiles) {
 	
 		final String skippedSuffix;
+		
 		if (skippedFiles > 0) {
 		
 			skippedSuffix = "; skipped " + skippedFiles + (skippedFiles == 1 ? " non-local file" : " non-local files");
@@ -610,6 +728,7 @@ public final class TabSetsDialog extends DialogWrapper {
 			skippedSuffix = "";
 		}
 		final String message = "Created tab set '" + created.name + "' (" + created.filePaths.size() + " files)" + skippedSuffix + ".";
+		
 		TabSetService.notify(this.project, message, NotificationType.INFORMATION);
 	}
 	
@@ -651,9 +770,13 @@ public final class TabSetsDialog extends DialogWrapper {
 	private void showCard(Operation operation) {
 	
 		final CardLayout layout = (CardLayout) this.cardsPanel.getLayout();
+		
 		layout.show(this.cardsPanel, operation.name());
+		
 		this.closeEditorsCheckBox.setVisible(operation == Operation.LOAD);
+		
 		final String okText;
+		
 		if (operation == Operation.SAVE) {
 		
 			okText = "Save";

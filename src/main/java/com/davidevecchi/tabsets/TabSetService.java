@@ -64,7 +64,9 @@ public final class TabSetService {
 		public CaptureResult(List<String> filePaths, String selectedFilePath, int skippedFiles) {
 		
 			this.filePaths = new ArrayList<>(filePaths);
+			
 			this.selectedFilePath = selectedFilePath;
+			
 			this.skippedFiles = skippedFiles;
 		}
 		
@@ -87,9 +89,13 @@ public final class TabSetService {
 	public static CaptureResult capture(Project project) {
 	
 		final FileEditorManager manager = FileEditorManager.getInstance(project);
+		
 		final String basePath = getBasePath(project);
+		
 		final List<String> filePaths = new ArrayList<>();
+		
 		int skippedFiles = 0;
+		
 		for (VirtualFile file : manager.getOpenFiles()) {
 		
 			if (isStorable(file)) {
@@ -102,12 +108,15 @@ public final class TabSetService {
 			}
 		}
 		String selectedFilePath = null;
+		
 		final VirtualFile[] selectedFiles = manager.getSelectedFiles();
+		
 		if (selectedFiles.length > 0 && isStorable(selectedFiles[0])) {
 		
 			selectedFilePath = toStoredPath(basePath, selectedFiles[0].getPath());
 		}
 		final CaptureResult result = new CaptureResult(filePaths, selectedFilePath, skippedFiles);
+		
 		return result;
 	}
 	
@@ -123,8 +132,11 @@ public final class TabSetService {
 	public static CaptureResult captureFiles(Project project, List<VirtualFile> files) {
 	
 		final String basePath = getBasePath(project);
+		
 		final List<String> filePaths = new ArrayList<>();
+		
 		int skippedFiles = 0;
+		
 		for (VirtualFile file : files) {
 		
 			if (isStorable(file)) {
@@ -137,6 +149,7 @@ public final class TabSetService {
 			}
 		}
 		final CaptureResult result = new CaptureResult(filePaths, null, skippedFiles);
+		
 		return result;
 	}
 	
@@ -153,7 +166,9 @@ public final class TabSetService {
 	public static List<VirtualFile> getContextFiles(Project project, DataContext dataContext) {
 	
 		final List<VirtualFile> result = new ArrayList<>();
+		
 		final VirtualFile[] selectedFiles = CommonDataKeys.VIRTUAL_FILE_ARRAY.getData(dataContext);
+		
 		if (selectedFiles != null && selectedFiles.length > 0) {
 		
 			for (VirtualFile file : selectedFiles) {
@@ -164,10 +179,13 @@ public final class TabSetService {
 		else {
 		
 			final EditorWindow window = EditorWindow.DATA_KEY.getData(dataContext);
+			
 			VirtualFile contextFile = CommonDataKeys.VIRTUAL_FILE.getData(dataContext);
+			
 			if (window != null) {
 			
 				final TabInfo targetInfo = window.getTabbedPane().getTabs().getTargetInfo();
+				
 				if (targetInfo != null && targetInfo.getObject() instanceof VirtualFile) {
 				
 					contextFile = (VirtualFile) targetInfo.getObject();
@@ -198,7 +216,9 @@ public final class TabSetService {
 	public static List<VirtualFile> getActiveFiles(Project project) {
 	
 		final List<VirtualFile> result = new ArrayList<>();
+		
 		final VirtualFile[] selectedFiles = FileEditorManager.getInstance(project).getSelectedFiles();
+		
 		if (selectedFiles.length > 0) {
 		
 			result.add(selectedFiles[0]);
@@ -220,16 +240,21 @@ public final class TabSetService {
 	public static void addTabsToSet(Project project, TabSet tabSet, List<VirtualFile> files, boolean makeCurrent) {
 	
 		final TabSetsState state = TabSetsState.getInstance(project);
+		
 		final CaptureResult capture = captureFiles(project, files);
+		
 		final int addedCount = state.addFilePaths(tabSet, capture.filePaths);
+		
 		if (makeCurrent) {
 		
 			state.setCurrentTabSet(tabSet.name);
 		}
 		final String message;
+		
 		if (addedCount > 0) {
 		
 			final String currentSuffix = makeCurrent ? " and made it current" : "";
+			
 			message = "Added " + addedCount + (addedCount == 1 ? " tab" : " tabs") + " to tab set '" + tabSet.name + "'" + currentSuffix + skippedSuffix(capture.skippedFiles) + ".";
 		}
 		else if (capture.filePaths.isEmpty()) {
@@ -253,6 +278,7 @@ public final class TabSetService {
 	public static void addTabsToCurrentSet(Project project, List<VirtualFile> files) {
 	
 		final TabSet current = TabSetsState.getInstance(project).getCurrentTabSet();
+		
 		if (current == null) {
 		
 			notify(project, "There is no current tab set. Save, update or load a tab set first.", NotificationType.WARNING);
@@ -273,7 +299,9 @@ public final class TabSetService {
 	public static void removeTabsFromCurrentSet(Project project, List<VirtualFile> files) {
 	
 		final TabSetsState state = TabSetsState.getInstance(project);
+		
 		final TabSet current = state.getCurrentTabSet();
+		
 		if (current == null) {
 		
 			notify(project, "There is no current tab set. Save, update or load a tab set first.", NotificationType.WARNING);
@@ -281,8 +309,11 @@ public final class TabSetService {
 		else {
 		
 			final CaptureResult capture = captureFiles(project, files);
+			
 			final int removedCount = state.removeFilePaths(current, capture.filePaths);
+			
 			final String message;
+			
 			if (removedCount > 0) {
 			
 				message = "Removed " + removedCount + (removedCount == 1 ? " tab" : " tabs") + " from tab set '" + current.name + "'" + skippedSuffix(capture.skippedFiles) + ".";
@@ -307,7 +338,9 @@ public final class TabSetService {
 	public static void addAllOpenTabsToCurrentSet(Project project) {
 	
 		final TabSetsState state = TabSetsState.getInstance(project);
+		
 		final TabSet current = state.getCurrentTabSet();
+		
 		if (current == null) {
 		
 			notify(project, "There is no current tab set. Save, update or load a tab set first.", NotificationType.WARNING);
@@ -315,8 +348,11 @@ public final class TabSetService {
 		else {
 		
 			final CaptureResult capture = capture(project);
+			
 			final int addedCount = state.addFilePaths(current, capture.filePaths);
+			
 			final String message;
+			
 			if (addedCount > 0) {
 			
 				message = "Added " + addedCount + (addedCount == 1 ? " open tab" : " open tabs") + " to current tab set '" + current.name + "'" + skippedSuffix(capture.skippedFiles) + ".";
@@ -343,6 +379,7 @@ public final class TabSetService {
 	private static String skippedSuffix(int skippedFiles) {
 	
 		final String result = skippedFiles > 0 ? "; skipped " + skippedFiles + (skippedFiles == 1 ? " non-local file" : " non-local files") : "";
+		
 		return result;
 	}
 	
@@ -359,22 +396,31 @@ public final class TabSetService {
 	public static void load(Project project, TabSet tabSet, boolean closeEditorsOnLoad) {
 	
 		final String basePath = getBasePath(project);
+		
 		final List<String> storedPaths = new ArrayList<>(tabSet.filePaths);
+		
 		final String selectedStoredPath = tabSet.selectedFilePath;
+		
 		final String tabSetName = tabSet.name;
+		
 		final Task.Backgroundable task = new Task.Backgroundable(project, "Loading Tab Set '" + tabSetName + "'", true) {
 		
 			@Override
 			public void run(@NotNull ProgressIndicator indicator) {
 			
 				final List<VirtualFile> resolvedFiles = resolveFiles(basePath, storedPaths, indicator);
+				
 				final boolean canceled = indicator.isCanceled();
+				
 				final int skippedFiles = storedPaths.size() - resolvedFiles.size();
+				
 				final Runnable openRunnable = () -> openResolvedFiles(project, tabSetName, resolvedFiles, basePath, selectedStoredPath, skippedFiles, closeEditorsOnLoad, canceled);
+				
 				ApplicationManager.getApplication().invokeLater(openRunnable);
 			}
 			
 		};
+		
 		ProgressManager.getInstance().run(task);
 	}
 	
@@ -391,7 +437,9 @@ public final class TabSetService {
 	public static String toStoredPath(String basePath, String absolutePath) {
 	
 		final String normalizedPath = absolutePath.replace('\\', '/');
+		
 		final String result;
+		
 		if (basePath == null || basePath.isEmpty()) {
 		
 			result = normalizedPath;
@@ -399,7 +447,9 @@ public final class TabSetService {
 		else {
 		
 			final String normalizedBase = basePath.replace('\\', '/');
+			
 			final String baseWithSlash = normalizedBase.endsWith("/") ? normalizedBase : normalizedBase + "/";
+			
 			if (normalizedPath.toLowerCase(Locale.ROOT).startsWith(baseWithSlash.toLowerCase(Locale.ROOT))) {
 			
 				result = normalizedPath.substring(baseWithSlash.length());
@@ -424,6 +474,7 @@ public final class TabSetService {
 	public static String resolveStoredPath(String basePath, String storedPath) {
 	
 		final String result;
+		
 		if (storedPath == null) {
 		
 			result = null;
@@ -435,7 +486,9 @@ public final class TabSetService {
 		else {
 		
 			final String normalizedBase = basePath.replace('\\', '/');
+			
 			final String baseWithoutSlash = normalizedBase.endsWith("/") ? normalizedBase.substring(0, normalizedBase.length() - 1) : normalizedBase;
+			
 			result = baseWithoutSlash + "/" + storedPath;
 		}
 		return result;
@@ -465,7 +518,9 @@ public final class TabSetService {
 	private static String getBasePath(Project project) {
 	
 		final VirtualFile baseDir = ProjectUtil.guessProjectDir(project);
+		
 		final String result = baseDir == null ? null : baseDir.getPath();
+		
 		return result;
 	}
 	
@@ -479,6 +534,7 @@ public final class TabSetService {
 	private static boolean isStorable(VirtualFile file) {
 	
 		final boolean result = file != null && file.isValid() && ! file.isDirectory() && file.isInLocalFileSystem();
+		
 		return result;
 	}
 	
@@ -496,7 +552,9 @@ public final class TabSetService {
 	private static List<VirtualFile> resolveFiles(String basePath, List<String> storedPaths, ProgressIndicator indicator) {
 	
 		final List<VirtualFile> result = new ArrayList<>();
+		
 		final LocalFileSystem localFileSystem = LocalFileSystem.getInstance();
+		
 		for (String storedPath : storedPaths) {
 		
 			if (indicator.isCanceled()) {
@@ -504,7 +562,9 @@ public final class TabSetService {
 				break;
 			}
 			final String absolutePath = resolveStoredPath(basePath, storedPath);
+			
 			final VirtualFile file = ReadAction.computeBlocking(() -> localFileSystem.findFileByPath(absolutePath));
+			
 			if (file != null && file.isValid() && ! file.isDirectory()) {
 			
 				result.add(file);
@@ -545,8 +605,11 @@ public final class TabSetService {
 		else {
 		
 			final FileEditorManager manager = FileEditorManager.getInstance(project);
+			
 			final boolean hasResolvedFiles = ! resolvedFiles.isEmpty();
+			
 			boolean proceed = true;
+			
 			if (closeEditorsOnLoad && hasResolvedFiles && hasUnsavedOpenFiles(manager)) {
 			
 				proceed = confirmCloseUnsavedFiles(project);
@@ -560,20 +623,26 @@ public final class TabSetService {
 				if (closeEditorsOnLoad && hasResolvedFiles) {
 				
 					final VirtualFile[] openFiles = manager.getOpenFiles();
+					
 					for (VirtualFile openFile : openFiles) {
 					
 						manager.closeFile(openFile);
 					}
 				}
 				final String resolvedSelectedPath = resolveStoredPath(basePath, selectedStoredPath);
+				
 				final FileEditorOpenRequest backgroundRequest = FileEditorOpenRequest.defaults().withSelectAsCurrent(false).withRequestFocus(false).withUsePreviewTab(false);
+				
 				final FileEditorOpenRequest selectedRequest = FileEditorOpenRequest.defaults().withSelectAsCurrent(true).withRequestFocus(true).withUsePreviewTab(false);
+				
 				VirtualFile selectedFile = null;
+				
 				for (VirtualFile file : resolvedFiles) {
 				
 					if (file.isValid()) {
 					
 						manager.requestOpenFile(file, backgroundRequest);
+						
 						if (selectedFile == null && resolvedSelectedPath != null && resolvedSelectedPath.equalsIgnoreCase(file.getPath())) {
 						
 							selectedFile = file;
@@ -585,6 +654,7 @@ public final class TabSetService {
 					manager.requestOpenFile(selectedFile, selectedRequest);
 				}
 				final String message;
+				
 				if (skippedFiles > 0) {
 				
 					message = "Loaded tab set '" + tabSetName + "' (" + resolvedFiles.size() + " files); skipped " + skippedFiles + " missing or non-local files.";
@@ -608,13 +678,17 @@ public final class TabSetService {
 	private static boolean hasUnsavedOpenFiles(FileEditorManager manager) {
 	
 		final FileDocumentManager documentManager = FileDocumentManager.getInstance();
+		
 		boolean result = false;
+		
 		for (VirtualFile openFile : manager.getOpenFiles()) {
 		
 			final Document document = documentManager.getDocument(openFile);
+			
 			if (document != null && documentManager.isDocumentUnsaved(document)) {
 			
 				result = true;
+				
 				break;
 			}
 		}
@@ -631,10 +705,13 @@ public final class TabSetService {
 	private static boolean confirmCloseUnsavedFiles(Project project) {
 	
 		final int choice = Messages.showYesNoCancelDialog(project, "Some open files have unsaved changes. Save them before loading the tab set?", "Unsaved Changes", "Save All", "Discard", "Cancel", Messages.getQuestionIcon());
+		
 		final boolean result;
+		
 		if (choice == Messages.YES) {
 		
 			FileDocumentManager.getInstance().saveAllDocuments();
+			
 			result = true;
 		}
 		else if (choice == Messages.NO) {
