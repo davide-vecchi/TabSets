@@ -80,7 +80,7 @@ public final class AddTabToCurrentSetAction extends AnAction {
 				if (state.getCurrentTabSet() == null) {
 				
 					final Operation initialOperation = state.getNames().isEmpty() ? Operation.ADD_TO_NEW : Operation.ADD_TO_EXISTING;
-					final TabSetsDialog dialog = new TabSetsDialog(project, initialOperation, files);
+					final TabSetsDialog dialog = new TabSetsDialog(project, initialOperation, files, initialOperation, "Add Tab to Current Set");
 					dialog.showAndGet();
 				}
 				else {

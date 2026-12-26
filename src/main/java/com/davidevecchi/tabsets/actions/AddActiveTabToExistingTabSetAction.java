@@ -12,7 +12,7 @@ public final class AddActiveTabToExistingTabSetAction extends AbstractTabSetActi
 	 */
 	public AddActiveTabToExistingTabSetAction() {
 	
-		super(Operation.ADD_TO_EXISTING, true, true);
+		super(Operation.ADD_TO_EXISTING, "Add Active Tab to Existing Tab Set", true, true, true);
 	}
 	
 }

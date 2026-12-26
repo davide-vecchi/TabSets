@@ -7,7 +7,7 @@ IntelliJ IDEA plugin that saves, updates (overwrites) and loads named sets of op
 - Save the current open tabs as a named tab set.
 - Update an existing tab set by selecting it from a drop-down list; the file list is replaced in place with no duplicate entry.
 - Load a saved tab set, restoring its files in order and selecting the recorded active file.
-- Combined five-operation dialog in a two-column grid: Save current tabs, Update existing tab set, Load tab set, Add tab to existing tab set and Add tab to new tab set; the loading mode checkbox is inside the Load card.
+- Combined five-operation dialog in a two-column grid: Save current tabs, Update existing tab set, Load tab set, Add tab to existing tab set and Add tab to new tab set; the loading mode checkbox is inside the Load card. Specific-operation menu entries open the dialog locked to their operation and titled after that menu entry; the Tools Save, Update and Load entries keep the switchable combined dialog.
 - Choose between additive and replacing (default) load modes; the choice is remembered across projects.
 - Current tab set: the last saved, updated, loaded or explicitly made current tab set is remembered per project.
 - Editor tab context menu (`TabSets` submenu): Add Tab to Current Set, Add Tab to Set and Make Set Current..., Add Tab to New Tab Set..., Remove Tab from Current Set, Add All Open Tabs to Current Set. The add and remove actions act on the selected tabs when the context provides multiple files, otherwise on the right-clicked tab; when no current tab set exists, Add Tab to Current Set and Add All Open Tabs to Current Set open the shared dialog instead.

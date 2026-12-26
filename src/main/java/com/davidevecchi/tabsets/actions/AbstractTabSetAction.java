@@ -34,30 +34,49 @@ public abstract class AbstractTabSetAction extends AnAction {
 	private final boolean requiresTabSets;
 	
 	/**
-	 * Creates the action, enabled whenever a project is available.
-	 *
-	 * @param operation {@link #operation}.
+	 * The dialog title, matching the menu entry that opened the dialog.
 	 */
-	protected AbstractTabSetAction(Operation operation) {
-	
-		this(operation, false, false);
-	}
+	private final String dialogTitle;
 	
 	/**
-	 * Creates the action, optionally requiring an active file and saved tab sets.
+	 * Whether the dialog is locked to this action's operation.
+	 */
+	private final boolean lockOperation;
+	
+	/**
+	 * Creates the action, enabled whenever a project is available and opening the switchable combined dialog.
 	 *
 	 * @param operation {@link #operation}.<br>
 	 *
+	 * @param dialogTitle {@link #dialogTitle}.
+	 */
+	protected AbstractTabSetAction(Operation operation, String dialogTitle) {
+	
+		this(operation, dialogTitle, false, false, false);
+	}
+	
+	/**
+	 * Creates the action, optionally requiring an active file and saved tab sets and locking the dialog to its
+	 * operation.
+	 *
+	 * @param operation {@link #operation}.<br>
+	 *
+	 * @param dialogTitle {@link #dialogTitle}.<br>
+	 *
 	 * @param requiresActiveFile {@link #requiresActiveFile}.<br>
 	 *
-	 * @param requiresTabSets {@link #requiresTabSets}.
+	 * @param requiresTabSets {@link #requiresTabSets}.<br>
+	 *
+	 * @param lockOperation {@link #lockOperation}.
 	 */
-	protected AbstractTabSetAction(Operation operation, boolean requiresActiveFile, boolean requiresTabSets) {
+	protected AbstractTabSetAction(Operation operation, String dialogTitle, boolean requiresActiveFile, boolean requiresTabSets, boolean lockOperation) {
 	
 		super();
 		this.operation = operation;
+		this.dialogTitle = dialogTitle;
 		this.requiresActiveFile = requiresActiveFile;
 		this.requiresTabSets = requiresTabSets;
+		this.lockOperation = lockOperation;
 	}
 	
 	/**
@@ -107,7 +126,8 @@ public abstract class AbstractTabSetAction extends AnAction {
 		if (project != null) {
 		
 			final List<VirtualFile> targetFiles = TabSetService.getActiveFiles(project);
-			final TabSetsDialog dialog = new TabSetsDialog(project, this.operation, targetFiles);
+			final Operation lockedOperation = this.lockOperation ? this.operation : null;
+			final TabSetsDialog dialog = new TabSetsDialog(project, this.operation, targetFiles, lockedOperation, this.dialogTitle);
 			dialog.showAndGet();
 		}
 	}

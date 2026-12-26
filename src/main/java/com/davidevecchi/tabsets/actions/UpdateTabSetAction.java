@@ -12,7 +12,7 @@ public final class UpdateTabSetAction extends AbstractTabSetAction {
 	 */
 	public UpdateTabSetAction() {
 	
-		super(Operation.UPDATE);
+		super(Operation.UPDATE, "Update Tab Set");
 	}
 	
 }

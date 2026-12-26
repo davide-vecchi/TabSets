@@ -75,7 +75,7 @@ public final class AddTabToSetAndMakeCurrentAction extends AnAction {
 			final List<VirtualFile> files = TabSetService.getContextFiles(project, event.getDataContext());
 			if (! files.isEmpty()) {
 			
-				final TabSetsDialog dialog = new TabSetsDialog(project, Operation.ADD_TO_EXISTING, files);
+				final TabSetsDialog dialog = new TabSetsDialog(project, Operation.ADD_TO_EXISTING, files, Operation.ADD_TO_EXISTING, "Add Tab to Set and Make Set Current");
 				dialog.showAndGet();
 			}
 		}

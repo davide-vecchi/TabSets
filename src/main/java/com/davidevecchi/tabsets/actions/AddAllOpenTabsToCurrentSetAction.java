@@ -43,7 +43,7 @@ public final class AddAllOpenTabsToCurrentSetAction extends AnAction {
 	/**
 	 * Enables the action when at least one editor tab is open.
 	 *
-	 * @param event the action event.
+	 * @param event The action event.
 	 */
 	@Override
 	public void update(@NotNull AnActionEvent event) {
@@ -65,7 +65,7 @@ public final class AddAllOpenTabsToCurrentSetAction extends AnAction {
 	 * Adds all currently open tabs to the current tab set, or opens the shared dialog on Save when no current tab set
 	 * exists.
 	 *
-	 * @param event the action event.
+	 * @param event The action event.
 	 */
 	@Override
 	public void actionPerformed(@NotNull AnActionEvent event) {
@@ -77,7 +77,7 @@ public final class AddAllOpenTabsToCurrentSetAction extends AnAction {
 			if (state.getCurrentTabSet() == null) {
 			
 				final List<VirtualFile> files = TabSetService.getContextFiles(project, event.getDataContext());
-				final TabSetsDialog dialog = new TabSetsDialog(project, Operation.SAVE, files);
+				final TabSetsDialog dialog = new TabSetsDialog(project, Operation.SAVE, files, Operation.SAVE, "Add All Open Tabs to Current Set");
 				dialog.showAndGet();
 			}
 			else {

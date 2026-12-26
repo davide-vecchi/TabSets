@@ -205,4 +205,21 @@ public final class TabSetsStateTest {
 		assertEquals(Operation.SAVE, TabSetsDialog.resolveInitialOperation(Operation.ADD_TO_NEW, true, false));
 	}
 	
+	/**
+	 * Verifies that a locked dialog enables only the locked operation while an unlocked dialog enables every available
+	 * one.
+	 */
+	@Test
+	public void lockedDialogEnablesOnlyLockedOperation() {
+	
+		assertTrue(TabSetsDialog.isOperationEnabled(Operation.ADD_TO_NEW, Operation.ADD_TO_NEW, true, true));
+		assertFalse(TabSetsDialog.isOperationEnabled(Operation.ADD_TO_EXISTING, Operation.ADD_TO_NEW, true, true));
+		assertFalse(TabSetsDialog.isOperationEnabled(Operation.SAVE, Operation.ADD_TO_NEW, true, true));
+		assertFalse(TabSetsDialog.isOperationEnabled(Operation.UPDATE, Operation.ADD_TO_NEW, true, true));
+		assertFalse(TabSetsDialog.isOperationEnabled(Operation.LOAD, Operation.ADD_TO_NEW, true, true));
+		assertTrue(TabSetsDialog.isOperationEnabled(Operation.UPDATE, null, true, true));
+		assertFalse(TabSetsDialog.isOperationEnabled(Operation.UPDATE, null, false, true));
+		assertFalse(TabSetsDialog.isOperationEnabled(Operation.ADD_TO_NEW, Operation.ADD_TO_NEW, true, false));
+	}
+	
 }

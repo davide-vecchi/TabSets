@@ -73,7 +73,7 @@ public final class AddTabToNewTabSetAction extends AnAction {
 			final List<VirtualFile> files = TabSetService.getContextFiles(project, event.getDataContext());
 			if (! files.isEmpty()) {
 			
-				final TabSetsDialog dialog = new TabSetsDialog(project, Operation.ADD_TO_NEW, files);
+				final TabSetsDialog dialog = new TabSetsDialog(project, Operation.ADD_TO_NEW, files, Operation.ADD_TO_NEW, "Add Tab to New Tab Set");
 				dialog.showAndGet();
 			}
 		}
