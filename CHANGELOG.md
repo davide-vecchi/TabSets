@@ -17,11 +17,4 @@
 - Tools > TabSets: Add Active Tab to Existing Tab Set... and Add Active Tab to New Tab Set....
 - Editor tab context menu: Add Tab to New Tab Set...; Add Tab to Current Set and Add All Open Tabs to Current Set fall back to the shared dialog when no current tab set exists.
 - All menu entries open the dialog with their compatible operations enabled (tab-target entries: Add to existing/new; Tools Save/Update/Load: Save/Update/Load; Add All Open Tabs fallback: Save only), with other radios disabled, and the dialog title matches the opening menu entry.
-
-### Changed
-
-- Add and remove notifications name the tab when a single tab changes (for example `Added 'Main.java' to tab set 'Work'.` and `Removed 'Main.java' from tab set 'Work'.`).
-
-### Fixed
-
-- Saved, created and loaded notifications use the singular for one file (`1 file` instead of `1 files`), and the loaded notification also uses the singular skipped count.
+- Notifications confirm saved, created, loaded, added and removed tabs, naming the tab when a single tab changes and using singular wording for one file.
