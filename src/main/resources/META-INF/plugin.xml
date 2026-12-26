@@ -46,10 +46,19 @@
             <add-to-group group-id="TabSets.ToolsMenuGroup" anchor="last"/>
             <add-to-group group-id="TabSets.EditorTabPopupGroup" anchor="last"/>
         </action>
+        <action id="TabSets.AddActiveTabToExistingTabSet" class="com.davidevecchi.tabsets.actions.AddActiveTabToExistingTabSetAction" text="Add Active Tab to Existing Tab Set..." description="Add the active tab to an existing tab set and make that set current">
+            <add-to-group group-id="TabSets.ToolsMenuGroup" anchor="last"/>
+        </action>
+        <action id="TabSets.AddActiveTabToNewTabSet" class="com.davidevecchi.tabsets.actions.AddActiveTabToNewTabSetAction" text="Add Active Tab to New Tab Set..." description="Add the active tab to a new tab set and make it current">
+            <add-to-group group-id="TabSets.ToolsMenuGroup" anchor="last"/>
+        </action>
         <action id="TabSets.AddTabToCurrentSet" class="com.davidevecchi.tabsets.actions.AddTabToCurrentSetAction" text="Add Tab to Current Set" description="Add the selected tab to the current tab set">
             <add-to-group group-id="TabSets.EditorTabPopupGroup" anchor="last"/>
         </action>
         <action id="TabSets.AddTabToSetAndMakeCurrent" class="com.davidevecchi.tabsets.actions.AddTabToSetAndMakeCurrentAction" text="Add Tab to Set and Make Set Current..." description="Add the selected tab to an existing tab set and make that set current">
+            <add-to-group group-id="TabSets.EditorTabPopupGroup" anchor="last"/>
+        </action>
+        <action id="TabSets.AddTabToNewTabSet" class="com.davidevecchi.tabsets.actions.AddTabToNewTabSetAction" text="Add Tab to New Tab Set..." description="Add the selected tab to a new tab set and make it current">
             <add-to-group group-id="TabSets.EditorTabPopupGroup" anchor="last"/>
         </action>
         <action id="TabSets.RemoveTabFromCurrentSet" class="com.davidevecchi.tabsets.actions.RemoveTabFromCurrentSetAction" text="Remove Tab from Current Set" description="Remove the selected tab from the current tab set">

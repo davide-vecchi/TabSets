@@ -2,7 +2,8 @@ package com.davidevecchi.tabsets.actions;
 
 import com.davidevecchi.tabsets.TabSetService;
 import com.davidevecchi.tabsets.TabSetsState;
-import com.davidevecchi.tabsets.ui.AddTabsToSetDialog;
+import com.davidevecchi.tabsets.ui.TabSetsDialog;
+import com.davidevecchi.tabsets.ui.TabSetsDialog.Operation;
 import com.intellij.openapi.actionSystem.ActionUpdateThread;
 import com.intellij.openapi.actionSystem.AnAction;
 import com.intellij.openapi.actionSystem.AnActionEvent;
@@ -61,7 +62,7 @@ public final class AddTabToSetAndMakeCurrentAction extends AnAction {
 	}
 	
 	/**
-	 * Opens the drop-down dialog that adds the context tabs to a chosen tab set and makes it current.
+	 * Opens the shared dialog on the Add tab to existing tab set operation with the context tabs as target.
 	 *
 	 * @param event the action event.
 	 */
@@ -74,7 +75,7 @@ public final class AddTabToSetAndMakeCurrentAction extends AnAction {
 			final List<VirtualFile> files = TabSetService.getContextFiles(project, event.getDataContext());
 			if (! files.isEmpty()) {
 			
-				final AddTabsToSetDialog dialog = new AddTabsToSetDialog(project, files);
+				final TabSetsDialog dialog = new TabSetsDialog(project, Operation.ADD_TO_EXISTING, files);
 				dialog.showAndGet();
 			}
 		}

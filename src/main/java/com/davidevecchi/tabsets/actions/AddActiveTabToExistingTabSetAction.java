@@ -1,0 +1,18 @@
+package com.davidevecchi.tabsets.actions;
+
+import com.davidevecchi.tabsets.ui.TabSetsDialog.Operation;
+
+/**
+ * Action opening the TabSets dialog on the Add tab to existing tab set operation with the active tab as target.
+ */
+public final class AddActiveTabToExistingTabSetAction extends AbstractTabSetAction {
+
+	/**
+	 * Creates the action.
+	 */
+	public AddActiveTabToExistingTabSetAction() {
+	
+		super(Operation.ADD_TO_EXISTING, true, true);
+	}
+	
+}

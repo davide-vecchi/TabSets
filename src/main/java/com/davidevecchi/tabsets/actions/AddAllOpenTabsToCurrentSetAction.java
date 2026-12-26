@@ -2,15 +2,21 @@ package com.davidevecchi.tabsets.actions;
 
 import com.davidevecchi.tabsets.TabSetService;
 import com.davidevecchi.tabsets.TabSetsState;
+import com.davidevecchi.tabsets.ui.TabSetsDialog;
+import com.davidevecchi.tabsets.ui.TabSetsDialog.Operation;
 import com.intellij.openapi.actionSystem.ActionUpdateThread;
 import com.intellij.openapi.actionSystem.AnAction;
 import com.intellij.openapi.actionSystem.AnActionEvent;
 import com.intellij.openapi.fileEditor.FileEditorManager;
 import com.intellij.openapi.project.Project;
+import com.intellij.openapi.vfs.VirtualFile;
 import org.jetbrains.annotations.NotNull;
 
+import java.util.List;
+
 /**
- * Action adding all currently open tabs to the current tab set; shown in the Tools menu and the editor tab menu.
+ * Action adding all currently open tabs to the current tab set, or opening the shared dialog on Save when no current
+ * tab set exists; shown in the Tools menu and the editor tab menu.
  */
 public final class AddAllOpenTabsToCurrentSetAction extends AnAction {
 
@@ -35,7 +41,7 @@ public final class AddAllOpenTabsToCurrentSetAction extends AnAction {
 	}
 	
 	/**
-	 * Enables the action when a current tab set exists and at least one editor tab is open.
+	 * Enables the action when at least one editor tab is open.
 	 *
 	 * @param event the action event.
 	 */
@@ -50,14 +56,14 @@ public final class AddAllOpenTabsToCurrentSetAction extends AnAction {
 		}
 		else {
 		
-			final TabSetsState state = TabSetsState.getInstance(project);
-			enabled = state.getCurrentTabSet() != null && FileEditorManager.getInstance(project).getOpenFiles().length > 0;
+			enabled = FileEditorManager.getInstance(project).getOpenFiles().length > 0;
 		}
 		event.getPresentation().setEnabled(enabled);
 	}
 	
 	/**
-	 * Adds all currently open tabs to the current tab set.
+	 * Adds all currently open tabs to the current tab set, or opens the shared dialog on Save when no current tab set
+	 * exists.
 	 *
 	 * @param event the action event.
 	 */
@@ -67,7 +73,17 @@ public final class AddAllOpenTabsToCurrentSetAction extends AnAction {
 		final Project project = event.getProject();
 		if (project != null) {
 		
-			TabSetService.addAllOpenTabsToCurrentSet(project);
+			final TabSetsState state = TabSetsState.getInstance(project);
+			if (state.getCurrentTabSet() == null) {
+			
+				final List<VirtualFile> files = TabSetService.getContextFiles(project, event.getDataContext());
+				final TabSetsDialog dialog = new TabSetsDialog(project, Operation.SAVE, files);
+				dialog.showAndGet();
+			}
+			else {
+			
+				TabSetService.addAllOpenTabsToCurrentSet(project);
+			}
 		}
 	}
 	

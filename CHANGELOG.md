@@ -13,3 +13,6 @@
 - `TabSets` submenu in the editor tab context menu: Add Tab to Current Set, Add Tab to Set and Make Set Current..., Remove Tab from Current Set, Add All Open Tabs to Current Set.
 - Add All Open Tabs to Current Set in the Tools > TabSets menu.
 - Tab actions are selection-aware: they act on the context-selected tabs when the context provides multiple files, otherwise on the right-clicked tab.
+- Combined dialog extended to five operations in a two-column grid: Add tab to existing tab set and Add tab to new tab set are available alongside Save, Update and Load; the Load checkbox is inside the Load card.
+- Tools > TabSets: Add Active Tab to Existing Tab Set... and Add Active Tab to New Tab Set....
+- Editor tab context menu: Add Tab to New Tab Set...; Add Tab to Current Set and Add All Open Tabs to Current Set fall back to the shared dialog when no current tab set exists.

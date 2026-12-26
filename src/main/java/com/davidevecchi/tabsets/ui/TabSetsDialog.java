@@ -10,6 +10,7 @@ import com.intellij.openapi.project.Project;
 import com.intellij.openapi.ui.ComboBox;
 import com.intellij.openapi.ui.DialogWrapper;
 import com.intellij.openapi.ui.Messages;
+import com.intellij.openapi.vfs.VirtualFile;
 import com.intellij.ui.components.JBTextField;
 import com.intellij.util.ui.FormBuilder;
 import org.jetbrains.annotations.NotNull;
@@ -23,6 +24,7 @@ import javax.swing.JRadioButton;
 import java.awt.BorderLayout;
 import java.awt.CardLayout;
 import java.awt.GridLayout;
+import java.util.ArrayList;
 import java.util.List;
 
 
@@ -30,7 +32,7 @@ import java.util.List;
 
 
 /**
- * Combined dialog for saving, updating (overwriting) and loading tab sets.
+ * Combined dialog for saving, updating (overwriting), loading and adding tabs to tab sets.
  */
 public final class TabSetsDialog extends DialogWrapper {
 
@@ -52,7 +54,17 @@ public final class TabSetsDialog extends DialogWrapper {
 		/**
 		 * Loads an existing tab set selected from the drop-down list.
 		 */
-		LOAD
+		LOAD,
+		
+		/**
+		 * Adds the target tabs to an existing tab set selected from the drop-down list and makes it current.
+		 */
+		ADD_TO_EXISTING,
+		
+		/**
+		 * Creates a new tab set with the target tabs and makes it current.
+		 */
+		ADD_TO_NEW
 		
 	}
 	
@@ -65,6 +77,12 @@ public final class TabSetsDialog extends DialogWrapper {
 	 * Project-level persistent state of the plugin.
 	 */
 	private final TabSetsState state;
+	
+	/**
+	 * Target files of the two add-tab operations: the active file for Tools entries, the context tabs for editor tab
+	 * entries.
+	 */
+	private final List<VirtualFile> targetFiles;
 	
 	/**
 	 * Name field used by the Save operation.
@@ -82,6 +100,16 @@ public final class TabSetsDialog extends DialogWrapper {
 	private final ComboBox<String> loadCombo;
 	
 	/**
+	 * Non-editable drop-down list of existing tab set names used by the Add-to-existing operation.
+	 */
+	private final ComboBox<String> addExistingCombo;
+	
+	/**
+	 * Name field used by the Add-to-new operation.
+	 */
+	private final JBTextField addNewNameField = new JBTextField(30);
+	
+	/**
 	 * Radio button selecting the Save operation.
 	 */
 	private final JRadioButton saveRadio = new JRadioButton("Save current tabs");
@@ -95,6 +123,16 @@ public final class TabSetsDialog extends DialogWrapper {
 	 * Radio button selecting the Load operation.
 	 */
 	private final JRadioButton loadRadio = new JRadioButton("Load tab set");
+	
+	/**
+	 * Radio button selecting the Add-to-existing operation.
+	 */
+	private final JRadioButton addExistingRadio = new JRadioButton("Add tab to existing tab set");
+	
+	/**
+	 * Radio button selecting the Add-to-new operation.
+	 */
+	private final JRadioButton addNewRadio = new JRadioButton("Add tab to new tab set");
 	
 	/**
 	 * Checkbox choosing replacing mode ({@code true}) or additive mode ({@code false}) for loading.
@@ -111,47 +149,115 @@ public final class TabSetsDialog extends DialogWrapper {
 	 *
 	 * @param project {@link #project}.<br>
 	 *
-	 * @param initialOperation the operation initially selected.
+	 * @param initialOperation the operation initially selected, replaced by {@link Operation#SAVE} when unavailable.<br>
+	 *
+	 * @param targetFiles {@link #targetFiles}.
 	 */
-	public TabSetsDialog(Project project, Operation initialOperation) {
+	public TabSetsDialog(Project project, Operation initialOperation, List<VirtualFile> targetFiles) {
 	
 		super(project, true);
 		this.project = project;
 		this.state = TabSetsState.getInstance(project);
+		this.targetFiles = new ArrayList<>(targetFiles);
 		final List<String> names = this.state.getNames();
 		final String[] nameArray = names.toArray(new String[0]);
 		this.updateCombo = new ComboBox<>(nameArray);
 		this.updateCombo.setEditable(false);
 		this.loadCombo = new ComboBox<>(nameArray);
 		this.loadCombo.setEditable(false);
+		this.addExistingCombo = new ComboBox<>(nameArray);
+		this.addExistingCombo.setEditable(false);
+		final TabSet current = this.state.getCurrentTabSet();
+		if (current != null) {
+		
+			this.addExistingCombo.setSelectedItem(current.name);
+		}
 		this.closeEditorsCheckBox.setSelected(TabSetsSettings.getInstance().isCloseEditorsOnLoad());
 		final ButtonGroup group = new ButtonGroup();
 		group.add(this.saveRadio);
 		group.add(this.updateRadio);
 		group.add(this.loadRadio);
+		group.add(this.addExistingRadio);
+		group.add(this.addNewRadio);
 		this.saveRadio.addActionListener(event -> showCard(Operation.SAVE));
 		this.updateRadio.addActionListener(event -> showCard(Operation.UPDATE));
 		this.loadRadio.addActionListener(event -> showCard(Operation.LOAD));
-		if (initialOperation == Operation.SAVE) {
-		
-			this.saveRadio.setSelected(true);
-		}
-		else if (initialOperation == Operation.UPDATE) {
-		
-			this.updateRadio.setSelected(true);
-		}
-		else {
-		
-			this.loadRadio.setSelected(true);
-		}
+		this.addExistingRadio.addActionListener(event -> showCard(Operation.ADD_TO_EXISTING));
+		this.addNewRadio.addActionListener(event -> showCard(Operation.ADD_TO_NEW));
+		final boolean hasTabSets = ! names.isEmpty();
+		final boolean hasTargetFiles = ! this.targetFiles.isEmpty();
+		this.updateRadio.setEnabled(isOperationAvailable(Operation.UPDATE, hasTabSets, hasTargetFiles));
+		this.loadRadio.setEnabled(isOperationAvailable(Operation.LOAD, hasTabSets, hasTargetFiles));
+		this.addExistingRadio.setEnabled(isOperationAvailable(Operation.ADD_TO_EXISTING, hasTabSets, hasTargetFiles));
+		this.addNewRadio.setEnabled(isOperationAvailable(Operation.ADD_TO_NEW, hasTabSets, hasTargetFiles));
+		final Operation resolvedOperation = resolveInitialOperation(initialOperation, hasTabSets, hasTargetFiles);
+		selectOperation(resolvedOperation);
 		setTitle("TabSets");
 		init();
-		showCard(initialOperation);
+		showCard(resolvedOperation);
 	}
 	
 	/**
-	 * Creates the center panel with the operation radio buttons, the operation-specific cards and the load mode
-	 * checkbox.
+	 * Returns whether the given operation is available for the given saved-tab-sets and target-files state.
+	 *
+	 * @param operation the operation to check.<br>
+	 *
+	 * @param hasTabSets {@code true} when at least one tab set is saved.<br>
+	 *
+	 * @param hasTargetFiles {@code true} when at least one target tab is available.
+	 *
+	 * @return {@code true} when the operation is available.
+	 */
+	public static boolean isOperationAvailable(Operation operation, boolean hasTabSets, boolean hasTargetFiles) {
+	
+		final boolean result;
+		if (operation == Operation.SAVE) {
+		
+			result = true;
+		}
+		else if (operation == Operation.UPDATE || operation == Operation.LOAD) {
+		
+			result = hasTabSets;
+		}
+		else if (operation == Operation.ADD_TO_EXISTING) {
+		
+			result = hasTabSets && hasTargetFiles;
+		}
+		else {
+		
+			result = hasTargetFiles;
+		}
+		return result;
+	}
+	
+	/**
+	 * Resolves the operation the dialog opens on: the requested operation when available, {@link Operation#SAVE}
+	 * otherwise.
+	 *
+	 * @param requestedOperation the operation requested by the entry point.<br>
+	 *
+	 * @param hasTabSets {@code true} when at least one tab set is saved.<br>
+	 *
+	 * @param hasTargetFiles {@code true} when at least one target tab is available.
+	 *
+	 * @return the operation selected initially.
+	 */
+	public static Operation resolveInitialOperation(Operation requestedOperation, boolean hasTabSets, boolean hasTargetFiles) {
+	
+		final Operation result;
+		if (isOperationAvailable(requestedOperation, hasTabSets, hasTargetFiles)) {
+		
+			result = requestedOperation;
+		}
+		else {
+		
+			result = Operation.SAVE;
+		}
+		return result;
+	}
+	
+	/**
+	 * Creates the center panel with the operation radio buttons in a two-column grid and the operation-specific cards.
 	 *
 	 * @return the center panel of the dialog.
 	 */
@@ -167,46 +273,97 @@ public final class TabSetsDialog extends DialogWrapper {
 		final JPanel loadPanel = new JPanel(new BorderLayout(8, 8));
 		loadPanel.add(new JLabel("Tab set:"), BorderLayout.WEST);
 		loadPanel.add(this.loadCombo, BorderLayout.CENTER);
+		loadPanel.add(this.closeEditorsCheckBox, BorderLayout.SOUTH);
+		final JPanel addExistingPanel = new JPanel(new BorderLayout(8, 8));
+		addExistingPanel.add(new JLabel("Tab set:"), BorderLayout.WEST);
+		addExistingPanel.add(this.addExistingCombo, BorderLayout.CENTER);
+		final JPanel addNewPanel = new JPanel(new BorderLayout(8, 8));
+		addNewPanel.add(new JLabel("Name:"), BorderLayout.WEST);
+		addNewPanel.add(this.addNewNameField, BorderLayout.CENTER);
 		this.cardsPanel.add(savePanel, Operation.SAVE.name());
 		this.cardsPanel.add(updatePanel, Operation.UPDATE.name());
 		this.cardsPanel.add(loadPanel, Operation.LOAD.name());
-		final JPanel operationPanel = new JPanel(new GridLayout(1, 3, 8, 0));
+		this.cardsPanel.add(addExistingPanel, Operation.ADD_TO_EXISTING.name());
+		this.cardsPanel.add(addNewPanel, Operation.ADD_TO_NEW.name());
+		final JPanel operationPanel = new JPanel(new GridLayout(0, 2, 8, 0));
 		operationPanel.add(this.saveRadio);
 		operationPanel.add(this.updateRadio);
 		operationPanel.add(this.loadRadio);
+		operationPanel.add(this.addExistingRadio);
+		operationPanel.add(this.addNewRadio);
 		final JComponent result = FormBuilder.createFormBuilder()
 			.addLabeledComponent("Operation:", operationPanel)
 			.addComponent(this.cardsPanel, 8)
-			.addComponent(this.closeEditorsCheckBox, 8)
 			.getPanel();
 		return result;
 	}
 	
 	/**
-	 * Validates the selected operation, persists the load mode setting and performs the operation when valid.
+	 * Validates the selected operation, persists the load mode setting when Load is selected and performs the
+	 * operation when valid.
 	 */
 	@Override
 	protected void doOKAction() {
 	
 		final boolean closeEditorsOnLoad = this.closeEditorsCheckBox.isSelected();
-		TabSetsSettings.getInstance().setCloseEditorsOnLoad(closeEditorsOnLoad);
+		final Operation selectedOperation = getSelectedOperation();
 		final boolean success;
-		if (this.saveRadio.isSelected()) {
+		if (selectedOperation == Operation.SAVE) {
 		
 			success = handleSave();
 		}
-		else if (this.updateRadio.isSelected()) {
+		else if (selectedOperation == Operation.UPDATE) {
 		
 			success = handleUpdate();
 		}
+		else if (selectedOperation == Operation.LOAD) {
+		
+			TabSetsSettings.getInstance().setCloseEditorsOnLoad(closeEditorsOnLoad);
+			success = handleLoad(closeEditorsOnLoad);
+		}
+		else if (selectedOperation == Operation.ADD_TO_EXISTING) {
+		
+			success = handleAddToExisting();
+		}
 		else {
 		
-			success = handleLoad(closeEditorsOnLoad);
+			success = handleAddToNew();
 		}
 		if (success) {
 		
 			super.doOKAction();
 		}
+	}
+	
+	/**
+	 * Returns the operation currently selected in the dialog.
+	 *
+	 * @return the selected operation.
+	 */
+	private Operation getSelectedOperation() {
+	
+		final Operation result;
+		if (this.updateRadio.isSelected()) {
+		
+			result = Operation.UPDATE;
+		}
+		else if (this.loadRadio.isSelected()) {
+		
+			result = Operation.LOAD;
+		}
+		else if (this.addExistingRadio.isSelected()) {
+		
+			result = Operation.ADD_TO_EXISTING;
+		}
+		else if (this.addNewRadio.isSelected()) {
+		
+			result = Operation.ADD_TO_NEW;
+		}
+		else {
+		
+			result = Operation.SAVE;
+		}
+		return result;
 	}
 	
 	/**
@@ -304,6 +461,73 @@ public final class TabSetsDialog extends DialogWrapper {
 	}
 	
 	/**
+	 * Performs the Add-to-existing operation: appends the target tabs to the selected existing tab set, keeps its
+	 * selected file and makes it current.
+	 *
+	 * @return {@code true} when the tabs were processed, {@code false} when validation failed.
+	 */
+	private boolean handleAddToExisting() {
+	
+		final String selectedName = (String) this.addExistingCombo.getSelectedItem();
+		final TabSet tabSet = selectedName == null ? null : this.state.findByName(selectedName);
+		final CaptureResult capture = TabSetService.captureFiles(this.project, this.targetFiles);
+		final boolean result;
+		if (tabSet == null) {
+		
+			setErrorText("There are no saved tab sets to add to.");
+			result = false;
+		}
+		else if (capture.filePaths.isEmpty()) {
+		
+			setErrorText("Select a local file to add to the tab set.");
+			result = false;
+		}
+		else {
+		
+			TabSetService.addTabsToSet(this.project, tabSet, this.targetFiles, true);
+			result = true;
+		}
+		return result;
+	}
+	
+	/**
+	 * Performs the Add-to-new operation: creates a new tab set with the target tabs, rejecting a name that already
+	 * exists, and makes it current.
+	 *
+	 * @return {@code true} when the tab set was created, {@code false} when validation failed.
+	 */
+	private boolean handleAddToNew() {
+	
+		final String trimmedName = this.addNewNameField.getText().trim();
+		final TabSet existing = trimmedName.isEmpty() ? null : this.state.findByName(trimmedName);
+		final CaptureResult capture = TabSetService.captureFiles(this.project, this.targetFiles);
+		final boolean result;
+		if (trimmedName.isEmpty()) {
+		
+			setErrorText("Enter a name for the tab set.");
+			result = false;
+		}
+		else if (existing != null) {
+		
+			setErrorText("A tab set named '" + existing.name + "' already exists. Choose another name.");
+			result = false;
+		}
+		else if (capture.filePaths.isEmpty()) {
+		
+			setErrorText("Select a local file to add to the new tab set.");
+			result = false;
+		}
+		else {
+		
+			final String selectedFilePath = capture.filePaths.get(0);
+			final TabSet saved = this.state.putTabSet(trimmedName, capture.filePaths, selectedFilePath);
+			notifyCreated(saved, capture.skippedFiles);
+			result = true;
+		}
+		return result;
+	}
+	
+	/**
 	 * Shows a notification about a saved or updated tab set, including the number of skipped non-local files.
 	 *
 	 * @param saved the saved or updated tab set.<br>
@@ -328,7 +552,59 @@ public final class TabSetsDialog extends DialogWrapper {
 	}
 	
 	/**
-	 * Shows the card of the given operation and updates the OK button text accordingly.
+	 * Shows a notification about a newly created tab set, including the number of skipped non-local files.
+	 *
+	 * @param created the created tab set.<br>
+	 *
+	 * @param skippedFiles the number of non-local files that were not added.
+	 */
+	private void notifyCreated(TabSet created, int skippedFiles) {
+	
+		final String skippedSuffix;
+		if (skippedFiles > 0) {
+		
+			skippedSuffix = "; skipped " + skippedFiles + (skippedFiles == 1 ? " non-local file" : " non-local files");
+		}
+		else {
+		
+			skippedSuffix = "";
+		}
+		final String message = "Created tab set '" + created.name + "' (" + created.filePaths.size() + " files)" + skippedSuffix + ".";
+		TabSetService.notify(this.project, message, NotificationType.INFORMATION);
+	}
+	
+	/**
+	 * Selects the radio button of the given operation.
+	 *
+	 * @param operation the operation whose radio button is selected.
+	 */
+	private void selectOperation(Operation operation) {
+	
+		if (operation == Operation.SAVE) {
+		
+			this.saveRadio.setSelected(true);
+		}
+		else if (operation == Operation.UPDATE) {
+		
+			this.updateRadio.setSelected(true);
+		}
+		else if (operation == Operation.LOAD) {
+		
+			this.loadRadio.setSelected(true);
+		}
+		else if (operation == Operation.ADD_TO_EXISTING) {
+		
+			this.addExistingRadio.setSelected(true);
+		}
+		else {
+		
+			this.addNewRadio.setSelected(true);
+		}
+	}
+	
+	/**
+	 * Shows the card of the given operation, updates the Load checkbox visibility and updates the OK button text
+	 * accordingly.
 	 *
 	 * @param operation the operation whose card is shown.
 	 */
@@ -336,6 +612,7 @@ public final class TabSetsDialog extends DialogWrapper {
 	
 		final CardLayout layout = (CardLayout) this.cardsPanel.getLayout();
 		layout.show(this.cardsPanel, operation.name());
+		this.closeEditorsCheckBox.setVisible(operation == Operation.LOAD);
 		final String okText;
 		if (operation == Operation.SAVE) {
 		
@@ -345,9 +622,17 @@ public final class TabSetsDialog extends DialogWrapper {
 		
 			okText = "Overwrite";
 		}
-		else {
+		else if (operation == Operation.LOAD) {
 		
 			okText = "Load";
+		}
+		else if (operation == Operation.ADD_TO_EXISTING) {
+		
+			okText = "Add and Make Current";
+		}
+		else {
+		
+			okText = "Add";
 		}
 		setOKButtonText(okText);
 	}

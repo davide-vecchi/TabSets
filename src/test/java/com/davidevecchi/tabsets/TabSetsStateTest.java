@@ -1,5 +1,7 @@
 package com.davidevecchi.tabsets;
 
+import com.davidevecchi.tabsets.ui.TabSetsDialog;
+import com.davidevecchi.tabsets.ui.TabSetsDialog.Operation;
 import com.intellij.util.xmlb.XmlSerializer;
 import org.jdom.Element;
 import org.junit.Test;
@@ -9,6 +11,7 @@ import java.util.Collections;
 import java.util.List;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
@@ -171,6 +174,35 @@ public final class TabSetsStateTest {
 		assertEquals("H:/Work/Project/src/A.java", TabSetService.resolveStoredPath(basePath, "src/A.java"));
 		assertEquals("H:/Other/B.java", TabSetService.resolveStoredPath(basePath, "H:/Other/B.java"));
 		assertNull(TabSetService.resolveStoredPath(basePath, null));
+	}
+	
+	/**
+	 * Verifies the dialog operation availability rules for saved tab sets and target files.
+	 */
+	@Test
+	public void dialogOperationAvailabilityDependsOnSetsAndTargetFiles() {
+	
+		assertTrue(TabSetsDialog.isOperationAvailable(Operation.SAVE, false, false));
+		assertFalse(TabSetsDialog.isOperationAvailable(Operation.UPDATE, false, true));
+		assertTrue(TabSetsDialog.isOperationAvailable(Operation.UPDATE, true, false));
+		assertTrue(TabSetsDialog.isOperationAvailable(Operation.LOAD, true, false));
+		assertFalse(TabSetsDialog.isOperationAvailable(Operation.ADD_TO_EXISTING, true, false));
+		assertFalse(TabSetsDialog.isOperationAvailable(Operation.ADD_TO_EXISTING, false, true));
+		assertTrue(TabSetsDialog.isOperationAvailable(Operation.ADD_TO_EXISTING, true, true));
+		assertFalse(TabSetsDialog.isOperationAvailable(Operation.ADD_TO_NEW, false, false));
+		assertTrue(TabSetsDialog.isOperationAvailable(Operation.ADD_TO_NEW, false, true));
+	}
+	
+	/**
+	 * Verifies that an unavailable requested operation falls back to Save, while an available one is kept.
+	 */
+	@Test
+	public void initialOperationFallsBackToSaveWhenUnavailable() {
+	
+		assertEquals(Operation.UPDATE, TabSetsDialog.resolveInitialOperation(Operation.UPDATE, true, false));
+		assertEquals(Operation.ADD_TO_NEW, TabSetsDialog.resolveInitialOperation(Operation.ADD_TO_NEW, false, true));
+		assertEquals(Operation.SAVE, TabSetsDialog.resolveInitialOperation(Operation.UPDATE, false, true));
+		assertEquals(Operation.SAVE, TabSetsDialog.resolveInitialOperation(Operation.ADD_TO_NEW, true, false));
 	}
 	
 }

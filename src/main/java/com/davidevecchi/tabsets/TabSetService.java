@@ -189,6 +189,24 @@ public final class TabSetService {
 	}
 	
 	/**
+	 * Returns the single active file of the project, used as the target by the Tools menu dialog entries.
+	 *
+	 * @param project the project whose active file is returned.
+	 *
+	 * @return a list with the active file, or an empty list when no file is active.
+	 */
+	public static List<VirtualFile> getActiveFiles(Project project) {
+	
+		final List<VirtualFile> result = new ArrayList<>();
+		final VirtualFile[] selectedFiles = FileEditorManager.getInstance(project).getSelectedFiles();
+		if (selectedFiles.length > 0) {
+		
+			result.add(selectedFiles[0]);
+		}
+		return result;
+	}
+	
+	/**
 	 * Adds the given files to the tab set and notifies the user; optionally makes the tab set current.
 	 *
 	 * @param project the project owning the state.<br>
