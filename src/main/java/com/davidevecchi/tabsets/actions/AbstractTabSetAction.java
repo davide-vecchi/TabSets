@@ -44,7 +44,8 @@ public abstract class AbstractTabSetAction extends AnAction {
 	private final boolean lockOperation;
 	
 	/**
-	 * Creates the action, enabled whenever a project is available and opening the switchable combined dialog.
+	 * Creates the action, enabled whenever a project is available and opening the dialog locked to this action's
+	 * operation.
 	 *
 	 * @param operation {@link #operation}.<br>
 	 *
@@ -52,7 +53,7 @@ public abstract class AbstractTabSetAction extends AnAction {
 	 */
 	protected AbstractTabSetAction(Operation operation, String dialogTitle) {
 	
-		this(operation, dialogTitle, false, false, false);
+		this(operation, dialogTitle, false, false, true);
 	}
 	
 	/**
