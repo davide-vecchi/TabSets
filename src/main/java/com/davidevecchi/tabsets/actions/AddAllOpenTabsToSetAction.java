@@ -16,6 +16,8 @@ import java.util.List;
 
 /**
  * Action adding all currently open tabs to a new or existing tab set; shown in the Tools menu and the editor tab menu.
+ * Adding is additive: membership is many-to-many, so tabs already belonging to other sets gain the target membership
+ * too and no tab is moved or removed from another set.
  */
 public final class AddAllOpenTabsToSetAction extends AnAction {
 
@@ -85,7 +87,7 @@ public final class AddAllOpenTabsToSetAction extends AnAction {
 			
 				final Operation initialOperation = TabSetsDialog.resolveAddOperation(! state.getNames().isEmpty());
 				
-				final TabSetsDialog dialog = new TabSetsDialog(project, initialOperation, files, EnumSet.of(Operation.ADD_TO_EXISTING, Operation.ADD_TO_NEW), "Add All Open Tabs to Set");
+				final TabSetsDialog dialog = new TabSetsDialog(project, initialOperation, files, EnumSet.of(Operation.ADD_TO_EXISTING, Operation.ADD_TO_NEW), "Add All Open Tabs to Set", null, true);
 				
 				dialog.showAndGet();
 			}

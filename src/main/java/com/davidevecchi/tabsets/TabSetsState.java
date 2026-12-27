@@ -11,7 +11,8 @@ import java.util.List;
 import java.util.Locale;
 
 /**
- * Project-level persistent state of the TabSets plugin, stored in {@code .idea/tabsets.xml}.
+ * Project-level persistent state of the TabSets plugin, stored in {@code .idea/tabsets.xml}. Tab set membership is
+ * many-to-many: the same stored path may belong to several tab sets at once.
  */
 @State(name = "TabSetsState", storages = @Storage("tabsets.xml"))
 public final class TabSetsState implements PersistentStateComponent<TabSetsState.Data> {
@@ -154,7 +155,8 @@ public final class TabSetsState implements PersistentStateComponent<TabSetsState
 	
 	/**
 	 * Adds a new tab set or replaces the data of the existing tab set with the same normalized name, keeping the entry
-	 * count unchanged.
+	 * count unchanged. Other tab sets are untouched: because membership is many-to-many, a path may still belong to
+	 * other tab sets after this call.
 	 *
 	 * @param name the name of the tab set, trimmed before use.<br>
 	 *
@@ -199,6 +201,7 @@ public final class TabSetsState implements PersistentStateComponent<TabSetsState
 	
 	/**
 	 * Appends the given stored paths to the tab set, skipping paths already present (matched case-insensitively).
+	 * Membership is many-to-many: paths are added only to this tab set and are never removed from other tab sets.
 	 *
 	 * @param tabSet the tab set to add the paths to.<br>
 	 *
@@ -228,7 +231,8 @@ public final class TabSetsState implements PersistentStateComponent<TabSetsState
 	
 	/**
 	 * Removes the given stored paths from the tab set, matching case-insensitively; when the selected file is removed,
-	 * {@code selectedFilePath} becomes {@code null}. An empty result keeps the tab set.
+	 * {@code selectedFilePath} becomes {@code null}. An empty result keeps the tab set. Membership is many-to-many:
+	 * memberships of the same paths in other tab sets are left intact.
 	 *
 	 * @param tabSet the tab set to remove the paths from.<br>
 	 *
@@ -294,23 +298,44 @@ public final class TabSetsState implements PersistentStateComponent<TabSetsState
 	}
 	
 	/**
-	 * Returns the first saved tab set, in insertion order, that contains at least one of the given stored paths.
+	 * Returns all saved tab sets, in insertion order, that contain the given stored path (matched case-insensitively).
+	 * Membership is many-to-many, so the path may be returned in several tab sets at once.
+	 *
+	 * @param storedPath the stored path to look for.
+	 *
+	 * @return a new list with every tab set containing the path, in insertion order; empty when none does.
+	 */
+	public List<TabSet> findTabSetsContaining(String storedPath) {
+	
+		final List<TabSet> result = new ArrayList<>();
+		
+		for (TabSet tabSet : this.state.tabSets) {
+		
+			if (tabSet != null && tabSet.filePaths != null && containsPath(tabSet.filePaths, storedPath)) {
+			
+				result.add(tabSet);
+			}
+		}
+		return result;
+	}
+	
+	/**
+	 * Returns all saved tab sets, in insertion order, that contain at least one of the given stored paths. Membership is
+	 * many-to-many, so a path present in several tab sets causes every containing set to be returned.
 	 *
 	 * @param storedPaths the stored paths to look for.
 	 *
-	 * @return the first tab set containing any of the paths, or {@code null} when no saved tab set contains one.
+	 * @return a new list with every tab set containing any of the paths, in insertion order; empty when none does.
 	 */
-	public TabSet findTabSetContainingAny(List<String> storedPaths) {
+	public List<TabSet> findTabSetsContainingAny(List<String> storedPaths) {
 	
-		TabSet result = null;
+		final List<TabSet> result = new ArrayList<>();
 		
 		for (TabSet tabSet : this.state.tabSets) {
 		
 			if (tabSet != null && containsAnyPath(tabSet, storedPaths)) {
 			
-				result = tabSet;
-				
-				break;
+				result.add(tabSet);
 			}
 		}
 		return result;

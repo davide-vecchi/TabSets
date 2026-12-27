@@ -1,5 +1,6 @@
 package com.davidevecchi.tabsets;
 
+import com.davidevecchi.tabsets.actions.RemoveTabFromSetAction;
 import com.davidevecchi.tabsets.ui.TabSetsDialog;
 import com.davidevecchi.tabsets.ui.TabSetsDialog.Operation;
 import com.intellij.util.xmlb.XmlSerializer;
@@ -432,10 +433,52 @@ public final class TabSetsStateTest {
 	}
 	
 	/**
-	 * Verifies that the first tab set in insertion order containing any of the given paths is returned.
+	 * Verifies that every tab set containing a path is returned in insertion order, matched case-insensitively.
 	 */
 	@Test
-	public void findTabSetContainingAnyReturnsFirstMatchingSet() {
+	public void findTabSetsContainingReturnsAllSetsInInsertionOrder() {
+	
+		final TabSetsState state = new TabSetsState();
+		
+		final TabSet first = state.putTabSet("First", Arrays.asList("src/A.java", "src/B.java"), null);
+		
+		final TabSet second = state.putTabSet("Second", Collections.singletonList("src/b.java"), null);
+		
+		state.putTabSet("Third", Collections.singletonList("src/C.java"), null);
+		
+		assertEquals(Arrays.asList(first, second), state.findTabSetsContaining("SRC/B.java"));
+		
+		assertEquals(Collections.singletonList(first), state.findTabSetsContaining("src/A.java"));
+		
+		assertTrue(state.findTabSetsContaining("src/Missing.java").isEmpty());
+	}
+	
+	/**
+	 * Verifies that every tab set containing any of the given paths is returned in insertion order.
+	 */
+	@Test
+	public void findTabSetsContainingAnyReturnsAllMatchingSetsInInsertionOrder() {
+	
+		final TabSetsState state = new TabSetsState();
+		
+		final TabSet first = state.putTabSet("First", Arrays.asList("src/A.java", "src/B.java"), null);
+		
+		final TabSet second = state.putTabSet("Second", Collections.singletonList("src/B.java"), null);
+		
+		final TabSet third = state.putTabSet("Third", Collections.singletonList("src/C.java"), null);
+		
+		assertEquals(Arrays.asList(first, second, third), state.findTabSetsContainingAny(Arrays.asList("src/C.java", "src/B.java")));
+		
+		assertEquals(Arrays.asList(first, third), state.findTabSetsContainingAny(Arrays.asList("src/A.java", "src/C.java")));
+		
+		assertTrue(state.findTabSetsContainingAny(Collections.singletonList("src/Missing.java")).isEmpty());
+	}
+	
+	/**
+	 * Verifies that adding a path to one tab set keeps its membership in every other tab set containing it.
+	 */
+	@Test
+	public void addFilePathsKeepsMembershipInOtherSets() {
 	
 		final TabSetsState state = new TabSetsState();
 		
@@ -443,11 +486,118 @@ public final class TabSetsStateTest {
 		
 		final TabSet second = state.putTabSet("Second", Collections.singletonList("src/B.java"), null);
 		
-		assertEquals(second, state.findTabSetContainingAny(Collections.singletonList("src/B.java")));
+		final List<String> added = state.addFilePaths(second, Collections.singletonList("src/A.java"));
 		
-		assertEquals(first, state.findTabSetContainingAny(Arrays.asList("src/A.java", "src/B.java")));
+		assertEquals(Collections.singletonList("src/A.java"), added);
 		
-		assertNull(state.findTabSetContainingAny(Collections.singletonList("src/Missing.java")));
+		assertEquals(Collections.singletonList("src/A.java"), first.filePaths);
+		
+		assertEquals(Arrays.asList("src/B.java", "src/A.java"), second.filePaths);
+		
+		assertEquals(Arrays.asList(first, second), state.findTabSetsContaining("src/A.java"));
+	}
+	
+	/**
+	 * Verifies that removing a path from one tab set leaves its membership in every other tab set intact.
+	 */
+	@Test
+	public void removeFilePathsLeavesOtherSetsUntouched() {
+	
+		final TabSetsState state = new TabSetsState();
+		
+		final TabSet first = state.putTabSet("First", Collections.singletonList("src/A.java"), null);
+		
+		final TabSet second = state.putTabSet("Second", Collections.singletonList("src/A.java"), null);
+		
+		final List<String> removed = state.removeFilePaths(first, Collections.singletonList("src/A.java"));
+		
+		assertEquals(Collections.singletonList("src/A.java"), removed);
+		
+		assertTrue(first.filePaths.isEmpty());
+		
+		assertEquals(Collections.singletonList("src/A.java"), second.filePaths);
+		
+		assertEquals(Collections.singletonList(second), state.findTabSetsContaining("src/A.java"));
+	}
+	
+	/**
+	 * Verifies the tooltip suffix listing all containing sets in insertion order, omitted when the file belongs to none.
+	 */
+	@Test
+	public void membershipTooltipSuffixListsAllContainingSetsAndIsOmittedWhenEmpty() {
+	
+		assertEquals("", TabSetService.membershipTooltipSuffix(Collections.emptyList()));
+		
+		assertEquals("", TabSetService.membershipTooltipSuffix(null));
+		
+		assertEquals(" [Sets: A]", TabSetService.membershipTooltipSuffix(Collections.singletonList("A")));
+		
+		assertEquals(" [Sets: A, B, C]", TabSetService.membershipTooltipSuffix(Arrays.asList("A", "B", "C")));
+	}
+	
+	/**
+	 * Verifies that a previous membership suffix is stripped from a tooltip while the base tooltip text is preserved.
+	 */
+	@Test
+	public void stripMembershipSuffixRemovesPreviousSuffix() {
+	
+		assertEquals("", TabSetTabTooltipProvider.stripMembershipSuffix(null));
+		
+		assertEquals("H:/Work/A.java", TabSetTabTooltipProvider.stripMembershipSuffix("H:/Work/A.java"));
+		
+		assertEquals("H:/Work/A.java", TabSetTabTooltipProvider.stripMembershipSuffix("H:/Work/A.java [Sets: A, B]"));
+	}
+	
+	/**
+	 * Verifies the notification suffix listing the other containing sets with singular and plural wording.
+	 */
+	@Test
+	public void otherMembershipsSuffixUsesSingularAndPluralSetNames() {
+	
+		assertEquals("", TabSetService.otherMembershipsSuffix(Collections.emptyList()));
+		
+		assertEquals("", TabSetService.otherMembershipsSuffix(null));
+		
+		assertEquals(" (also in tab set 'A')", TabSetService.otherMembershipsSuffix(Collections.singletonList("A")));
+		
+		assertEquals(" (also in tab sets 'A', 'B')", TabSetService.otherMembershipsSuffix(Arrays.asList("A", "B")));
+	}
+	
+	/**
+	 * Verifies singular and plural tab count text used in notifications.
+	 */
+	@Test
+	public void tabCountTextUsesSingularForOneTab() {
+	
+		assertEquals("0 tabs", TabSetService.tabCountText(0));
+		
+		assertEquals("1 tab", TabSetService.tabCountText(1));
+		
+		assertEquals("2 tabs", TabSetService.tabCountText(2));
+	}
+	
+	/**
+	 * Verifies the Add All Open Tabs notification reports added, already-present and skipped counts.
+	 */
+	@Test
+	public void addAllOpenTabsMessageReportsCounts() {
+	
+		assertEquals("Added 2 tabs to tab set 'Work'; 1 already present.", TabSetService.addAllOpenTabsMessage("Work", 2, 1, 0));
+		
+		assertEquals("Added 1 tab to tab set 'Work'; 0 already present; skipped 2 non-local files.", TabSetService.addAllOpenTabsMessage("Work", 1, 0, 2));
+	}
+	
+	/**
+	 * Verifies the per-set removal entry text and dialog title, and the disabled placeholder text.
+	 */
+	@Test
+	public void removeActionTextAndDialogTitleNameTheTargetSet() {
+	
+		assertEquals("Remove Tab from Set 'Work'...", RemoveTabFromSetAction.actionText("Work"));
+		
+		assertEquals("Remove Tab from Set 'Work'", RemoveTabFromSetAction.dialogTitle("Work"));
+		
+		assertEquals("Remove Tab from Set...", RemoveTabFromSetAction.actionText(null));
 	}
 	
 	/**

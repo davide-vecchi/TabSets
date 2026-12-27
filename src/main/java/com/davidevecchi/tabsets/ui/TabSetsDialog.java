@@ -36,7 +36,9 @@ import java.util.Set;
 
 
 /**
- * Combined dialog for saving, updating (overwriting), opening, adding tabs to and removing tabs from tab sets.
+ * Combined dialog for saving, updating (overwriting), opening, adding tabs to and removing tabs from tab sets. Tab set
+ * membership is many-to-many: add operations only add the target tabs to the chosen set without moving them, and the
+ * remove operation removes the target tabs from the fixed chosen set only, leaving memberships in other sets intact.
  */
 public final class TabSetsDialog extends DialogWrapper {
 
@@ -92,6 +94,18 @@ public final class TabSetsDialog extends DialogWrapper {
 	 * editor tab entries, all open tabs for the Add All Open Tabs entry.
 	 */
 	private final List<VirtualFile> targetFiles;
+	
+	/**
+	 * Display name of the tab set the Remove tab from set operation removes the target tabs from, or {@code null} when
+	 * the dialog was not opened to remove tabs from a specific set.
+	 */
+	private final String fixedRemoveTabSetName;
+	
+	/**
+	 * Whether the dialog was opened by the Add All Open Tabs to Set entry, whose add-to-existing notification reports
+	 * added, already-present and skipped counts instead of naming the added tabs.
+	 */
+	private final boolean addAllOpenTabsEntry;
 	
 	/**
 	 * Name field used by the Save operation.
@@ -175,7 +189,8 @@ public final class TabSetsDialog extends DialogWrapper {
 	private final Action removeAndCloseAction;
 	
 	/**
-	 * Creates the dialog showing the given initial operation.
+	 * Creates the dialog for an entry that does not remove from a fixed tab set and does not report Add All Open Tabs
+	 * counts.
 	 *
 	 * @param project {@link #project}.<br>
 	 *
@@ -189,6 +204,28 @@ public final class TabSetsDialog extends DialogWrapper {
 	 */
 	public TabSetsDialog(Project project, Operation initialOperation, List<VirtualFile> targetFiles, Set<Operation> allowedOperations, String dialogTitle) {
 	
+		this(project, initialOperation, targetFiles, allowedOperations, dialogTitle, null, false);
+	}
+	
+	/**
+	 * Creates the dialog showing the given initial operation.
+	 *
+	 * @param project {@link #project}.<br>
+	 *
+	 * @param initialOperation the operation initially selected, replaced by {@link Operation#SAVE} when unavailable.<br>
+	 *
+	 * @param targetFiles {@link #targetFiles}.<br>
+	 *
+	 * @param allowedOperations the operations selectable in the dialog; the other radios are disabled.<br>
+	 *
+	 * @param dialogTitle the dialog title, matching the menu entry that opened the dialog.<br>
+	 *
+	 * @param fixedRemoveTabSetName {@link #fixedRemoveTabSetName}.<br>
+	 *
+	 * @param addAllOpenTabsEntry {@link #addAllOpenTabsEntry}.
+	 */
+	public TabSetsDialog(Project project, Operation initialOperation, List<VirtualFile> targetFiles, Set<Operation> allowedOperations, String dialogTitle, String fixedRemoveTabSetName, boolean addAllOpenTabsEntry) {
+	
 		super(project, true);
 		
 		this.project = project;
@@ -196,6 +233,10 @@ public final class TabSetsDialog extends DialogWrapper {
 		this.state = TabSetsState.getInstance(project);
 		
 		this.targetFiles = new ArrayList<>(targetFiles);
+		
+		this.fixedRemoveTabSetName = fixedRemoveTabSetName;
+		
+		this.addAllOpenTabsEntry = addAllOpenTabsEntry;
 		
 		this.addAndCloseAction = new DialogWrapperAction("Add and Close Tab") {
 		
@@ -249,7 +290,7 @@ public final class TabSetsDialog extends DialogWrapper {
 			
 			this.addExistingCombo.setSelectedItem(lastUsedName);
 		}
-		final TabSet removalTarget = TabSetService.findTabSetForRemoval(this.project, this.targetFiles);
+		final TabSet removalTarget = this.fixedRemoveTabSetName == null ? null : this.state.findByName(this.fixedRemoveTabSetName);
 		
 		this.removeCombo.setSelectedItem(removalTarget == null ? null : removalTarget.name);
 		
@@ -651,6 +692,8 @@ public final class TabSetsDialog extends DialogWrapper {
 				
 					final TabSet saved = this.state.putTabSet(name, capture.filePaths, capture.selectedFilePath);
 					
+					TabSetService.refreshTabTooltips(this.project);
+					
 					notifySaved(saved, capture.skippedFiles, true);
 					
 					result = true;
@@ -665,6 +708,8 @@ public final class TabSetsDialog extends DialogWrapper {
 			else {
 			
 				final TabSet saved = this.state.putTabSet(name, capture.filePaths, capture.selectedFilePath);
+				
+				TabSetService.refreshTabTooltips(this.project);
 				
 				notifySaved(saved, capture.skippedFiles, false);
 				
@@ -698,6 +743,8 @@ public final class TabSetsDialog extends DialogWrapper {
 			final TabSet saved = this.state.putTabSet(selectedName, capture.filePaths, capture.selectedFilePath);
 			
 			this.state.setLastUsedTabSetName(saved.name);
+			
+			TabSetService.refreshTabTooltips(this.project);
 			
 			notifySaved(saved, capture.skippedFiles, true);
 			
@@ -740,7 +787,9 @@ public final class TabSetsDialog extends DialogWrapper {
 	
 	/**
 	 * Performs the Add-to-existing operation: appends the target tabs to the selected existing tab set and keeps its
-	 * selected file.
+	 * selected file. Membership is many-to-many: the tabs are added only to this set, never moved or removed from other
+	 * sets; when the dialog was opened by Add All Open Tabs to Set, the notification reports added, already-present and
+	 * skipped counts instead of naming the tabs.
 	 *
 	 * @return the target files actually added, or {@code null} when validation failed.
 	 */
@@ -768,8 +817,14 @@ public final class TabSetsDialog extends DialogWrapper {
 		}
 		else {
 		
-			result = TabSetService.addTabsToSet(this.project, tabSet, this.targetFiles);
+			if (this.addAllOpenTabsEntry) {
 			
+				result = TabSetService.addAllOpenTabsToSet(this.project, tabSet, this.targetFiles);
+			}
+			else {
+			
+				result = TabSetService.addTabsToSet(this.project, tabSet, this.targetFiles);
+			}
 			this.state.setLastUsedTabSetName(tabSet.name);
 		}
 		return result;
@@ -817,6 +872,8 @@ public final class TabSetsDialog extends DialogWrapper {
 			
 			this.state.setLastUsedTabSetName(saved.name);
 			
+			TabSetService.refreshTabTooltips(this.project);
+			
 			notifyCreated(saved, capture.skippedFiles);
 			
 			result = TabSetService.getStorableFiles(this.targetFiles);
@@ -855,15 +912,14 @@ public final class TabSetsDialog extends DialogWrapper {
 	}
 	
 	/**
-	 * Performs the Remove-from-set operation: removes the target tabs from the displayed tab set.
+	 * Performs the Remove-from-set operation: removes the target tabs from the fixed chosen tab set only. Membership is
+	 * many-to-many, so the memberships of the same tabs in other tab sets are left intact.
 	 *
 	 * @return the target files actually removed, or {@code null} when validation failed.
 	 */
 	private List<VirtualFile> handleRemoveFromExisting() {
 	
-		final String selectedName = (String) this.removeCombo.getSelectedItem();
-		
-		final TabSet tabSet = selectedName == null ? null : this.state.findByName(selectedName);
+		final TabSet tabSet = this.fixedRemoveTabSetName == null ? null : this.state.findByName(this.fixedRemoveTabSetName);
 		
 		final CaptureResult capture = TabSetService.captureFiles(this.project, this.targetFiles);
 		

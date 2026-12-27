@@ -18,6 +18,7 @@ import com.intellij.openapi.progress.Task;
 import com.intellij.openapi.project.Project;
 import com.intellij.openapi.project.ProjectUtil;
 import com.intellij.openapi.ui.Messages;
+import com.intellij.openapi.util.text.HtmlChunk;
 import com.intellij.openapi.vfs.LocalFileSystem;
 import com.intellij.openapi.vfs.VirtualFile;
 import com.intellij.ui.tabs.TabInfo;
@@ -29,7 +30,8 @@ import java.util.List;
 import java.util.Locale;
 
 /**
- * Captures the open files and restores saved tab sets; the path-conversion helpers are independent of the platform.
+ * Captures the open files, restores saved tab sets and refreshes the editor tab tooltips listing the containing sets;
+ * tab set membership is many-to-many, so add and remove operations affect only the chosen tab set.
  */
 public final class TabSetService {
 
@@ -246,28 +248,85 @@ public final class TabSetService {
 	}
 	
 	/**
-	 * Returns the saved tab set to remove the given files from: the first saved tab set, in insertion order, that
-	 * contains at least one of the files, or {@code null} when none does.
+	 * Returns the stored path of a storable local file, relative to the project base dir when inside the project.
+	 *
+	 * @param project the project whose base dir is used for relative paths.<br>
+	 *
+	 * @param file the file to convert, may be {@code null}.
+	 *
+	 * @return the stored path, or {@code null} when the file is not a valid non-directory local file.
+	 */
+	public static String getStoredPath(Project project, VirtualFile file) {
+	
+		final String result;
+		
+		if (isStorable(file)) {
+		
+			result = toStoredPath(getBasePath(project), file.getPath());
+		}
+		else {
+		
+			result = null;
+		}
+		return result;
+	}
+	
+	/**
+	 * Returns every saved tab set, in insertion order, that contains at least one of the given files. Membership is
+	 * many-to-many, so a file present in several tab sets yields each containing set.
 	 *
 	 * @param project the project owning the state.<br>
 	 *
 	 * @param files the files the action targets.
 	 *
-	 * @return the tab set containing any of the files, or {@code null}.
+	 * @return a new list with every tab set containing any of the files, in insertion order; empty when none does.
 	 */
-	public static TabSet findTabSetForRemoval(Project project, List<VirtualFile> files) {
+	public static List<TabSet> findContainingTabSets(Project project, List<VirtualFile> files) {
 	
 		final TabSetsState state = TabSetsState.getInstance(project);
 		
 		final CaptureResult capture = captureFiles(project, files);
 		
-		final TabSet result = state.findTabSetContainingAny(capture.filePaths);
+		final List<TabSet> result = state.findTabSetsContainingAny(capture.filePaths);
 		
 		return result;
 	}
 	
 	/**
+	 * Refreshes the editor tab title and tooltip of every open file so the membership suffix reflects the current tab
+	 * sets.
+	 *
+	 * @param project the project whose open files are refreshed.
+	 */
+	public static void refreshTabTooltips(Project project) {
+	
+		final FileEditorManagerEx manager = FileEditorManagerEx.getInstanceEx(project);
+		
+		for (EditorWindow window : manager.getWindows()) {
+		
+			for (TabInfo tab : window.getTabbedPane().getTabs().getTabs()) {
+			
+				final Object tabObject = tab.getObject();
+				
+				if (tabObject instanceof VirtualFile) {
+				
+					final VirtualFile file = (VirtualFile) tabObject;
+					
+					final HtmlChunk currentTooltip = tab.getTooltipHtmlText();
+					
+					if (currentTooltip != null) {
+					
+						tab.setTooltipText(TabSetTabTooltipProvider.refreshTooltip(project, file, currentTooltip));
+					}
+				}
+			}
+		}
+	}
+	
+	/**
 	 * Adds the given files to the tab set, notifies the user and returns the target files that were actually added.
+	 * Membership is many-to-many: the files are added only to this tab set and are never moved or removed from other
+	 * tab sets; when an added file already belongs to other sets, the notification lists those sets.
 	 *
 	 * @param project the project owning the state.<br>
 	 *
@@ -287,6 +346,85 @@ public final class TabSetService {
 		
 		final int addedCount = addedPaths.size();
 		
+		final List<VirtualFile> result = getAddedFiles(project, files, addedPaths);
+		
+		refreshTabTooltips(project);
+		
+		final String message;
+		
+		if (addedCount > 0) {
+		
+			final String addedText = addedCount == 1 ? "'" + tabName(addedPaths.get(0)) + "'" : addedCount + " tabs";
+			
+			final List<String> otherSetNames = findOtherSetNames(state, tabSet, addedPaths);
+			
+			message = "Added " + addedText + " to tab set '" + tabSet.name + "'" + otherMembershipsSuffix(otherSetNames) + skippedSuffix(capture.skippedFiles) + ".";
+		}
+		else if (capture.filePaths.isEmpty()) {
+		
+			message = "No storable tabs selected" + skippedSuffix(capture.skippedFiles) + ".";
+		}
+		else {
+		
+			final List<String> otherSetNames = findOtherSetNames(state, tabSet, capture.filePaths);
+			
+			message = "All selected tabs are already in tab set '" + tabSet.name + "'" + otherMembershipsSuffix(otherSetNames) + ".";
+		}
+		notify(project, message, NotificationType.INFORMATION);
+		
+		return result;
+	}
+	
+	/**
+	 * Adds all given open tabs to the tab set for the Add All Open Tabs to Set entry and notifies the user with the
+	 * added, already-present and skipped counts. Membership is many-to-many: tabs already belonging to other sets gain
+	 * the target set membership, tabs already in the target set stay unchanged and mixed source sets are not a
+	 * conflict.
+	 *
+	 * @param project the project owning the state.<br>
+	 *
+	 * @param tabSet the tab set to add the tabs to.<br>
+	 *
+	 * @param files the open tabs to add.
+	 *
+	 * @return the target files whose stored paths were actually added to the tab set.
+	 */
+	public static List<VirtualFile> addAllOpenTabsToSet(Project project, TabSet tabSet, List<VirtualFile> files) {
+	
+		final TabSetsState state = TabSetsState.getInstance(project);
+		
+		final CaptureResult capture = captureFiles(project, files);
+		
+		final List<String> addedPaths = state.addFilePaths(tabSet, capture.filePaths);
+		
+		final int addedCount = addedPaths.size();
+		
+		final int alreadyPresentCount = capture.filePaths.size() - addedCount;
+		
+		final List<VirtualFile> result = getAddedFiles(project, files, addedPaths);
+		
+		refreshTabTooltips(project);
+		
+		final String message = addAllOpenTabsMessage(tabSet.name, addedCount, alreadyPresentCount, capture.skippedFiles);
+		
+		notify(project, message, NotificationType.INFORMATION);
+		
+		return result;
+	}
+	
+	/**
+	 * Returns the target files whose stored paths were actually added, in input order without duplicates.
+	 *
+	 * @param project the project whose base dir is used for relative paths.<br>
+	 *
+	 * @param files the target files in input order.<br>
+	 *
+	 * @param addedPaths the stored paths actually added.
+	 *
+	 * @return the target files that were added.
+	 */
+	private static List<VirtualFile> getAddedFiles(Project project, List<VirtualFile> files, List<String> addedPaths) {
+	
 		final List<VirtualFile> result = new ArrayList<>();
 		
 		final String basePath = getBasePath(project);
@@ -298,24 +436,32 @@ public final class TabSetService {
 				result.add(file);
 			}
 		}
-		final String message;
+		return result;
+	}
+	
+	/**
+	 * Returns the display names of the tab sets other than the target set that contain any of the given stored paths,
+	 * in insertion order.
+	 *
+	 * @param state the project state owning the tab sets.<br>
+	 *
+	 * @param target the target tab set to exclude.<br>
+	 *
+	 * @param storedPaths the stored paths to look for.
+	 *
+	 * @return the display names of the other containing tab sets.
+	 */
+	private static List<String> findOtherSetNames(TabSetsState state, TabSet target, List<String> storedPaths) {
+	
+		final List<String> result = new ArrayList<>();
 		
-		if (addedCount > 0) {
+		for (TabSet candidate : state.getTabSets()) {
 		
-			final String addedText = addedCount == 1 ? "'" + tabName(addedPaths.get(0)) + "'" : addedCount + " tabs";
+			if (candidate != null && candidate != target && state.containsAnyPath(candidate, storedPaths)) {
 			
-			message = "Added " + addedText + " to tab set '" + tabSet.name + "'" + skippedSuffix(capture.skippedFiles) + ".";
+				result.add(candidate.name);
+			}
 		}
-		else if (capture.filePaths.isEmpty()) {
-		
-			message = "No storable tabs selected" + skippedSuffix(capture.skippedFiles) + ".";
-		}
-		else {
-		
-			message = "All selected tabs are already in tab set '" + tabSet.name + "'.";
-		}
-		notify(project, message, NotificationType.INFORMATION);
-		
 		return result;
 	}
 	
@@ -366,7 +512,8 @@ public final class TabSetService {
 	
 	/**
 	 * Removes the given files from the tab set, notifies the user and returns the target files that were actually
-	 * removed.
+	 * removed. Membership is many-to-many: only this tab set is affected and the memberships of the same files in
+	 * other tab sets are left intact.
 	 *
 	 * @param project the project owning the state.<br>
 	 *
@@ -399,6 +546,8 @@ public final class TabSetService {
 				result.add(file);
 			}
 		}
+		refreshTabTooltips(project);
+		
 		final String message;
 		
 		if (removedCount > 0) {
@@ -469,6 +618,94 @@ public final class TabSetService {
 	public static String fileCountText(int files) {
 	
 		final String result = files + (files == 1 ? " file" : " files");
+		
+		return result;
+	}
+	
+	/**
+	 * Returns the display text for a number of tabs, singular or plural.
+	 *
+	 * @param tabs the number of tabs.
+	 *
+	 * @return the display text, e.g. {@code "1 tab"} or {@code "3 tabs"}.
+	 */
+	public static String tabCountText(int tabs) {
+	
+		final String result = tabs + (tabs == 1 ? " tab" : " tabs");
+		
+		return result;
+	}
+	
+	/**
+	 * Returns the tooltip suffix listing every tab set containing the file, in insertion order.
+	 *
+	 * @param tabSetNames the display names of the containing tab sets.
+	 *
+	 * @return {@code " [Sets: A, B]"}, or an empty string when the list is empty.
+	 */
+	public static String membershipTooltipSuffix(List<String> tabSetNames) {
+	
+		final String result;
+		
+		if (tabSetNames == null || tabSetNames.isEmpty()) {
+		
+			result = "";
+		}
+		else {
+		
+			result = " [Sets: " + String.join(", ", tabSetNames) + "]";
+		}
+		return result;
+	}
+	
+	/**
+	 * Returns the notification suffix listing the other tab sets containing the tab, singular or plural.
+	 *
+	 * @param otherSetNames the display names of the other containing tab sets.
+	 *
+	 * @return {@code " (also in tab set 'A')"} or {@code " (also in tab sets 'A', 'B')"}, or an empty string when the
+	 *         list is empty.
+	 */
+	public static String otherMembershipsSuffix(List<String> otherSetNames) {
+	
+		final String result;
+		
+		if (otherSetNames == null || otherSetNames.isEmpty()) {
+		
+			result = "";
+		}
+		else {
+		
+			final List<String> quotedNames = new ArrayList<>();
+			
+			for (String name : otherSetNames) {
+			
+				quotedNames.add("'" + name + "'");
+			}
+			final String prefix = otherSetNames.size() == 1 ? " (also in tab set " : " (also in tab sets ";
+			
+			result = prefix + String.join(", ", quotedNames) + ")";
+		}
+		return result;
+	}
+	
+	/**
+	 * Returns the notification of the Add All Open Tabs to Set entry when adding to an existing set, reporting the
+	 * added, already-present and skipped counts.
+	 *
+	 * @param tabSetName the display name of the target tab set.<br>
+	 *
+	 * @param added the number of tabs actually added.<br>
+	 *
+	 * @param alreadyPresent the number of storable open tabs already present in the target set.<br>
+	 *
+	 * @param skippedFiles the number of non-local files that were skipped.
+	 *
+	 * @return the notification message.
+	 */
+	public static String addAllOpenTabsMessage(String tabSetName, int added, int alreadyPresent, int skippedFiles) {
+	
+		final String result = "Added " + tabCountText(added) + " to tab set '" + tabSetName + "'; " + alreadyPresent + " already present" + skippedSuffix(skippedFiles) + ".";
 		
 		return result;
 	}
