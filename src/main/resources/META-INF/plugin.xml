@@ -5,14 +5,14 @@
     <name>TabSets</name>
     <vendor>Davide Vecchi</vendor>
     <description><![CDATA[
-        <p>Save, update (overwrite) and load named sets of open editor tabs.</p>
+        <p>Save, update (overwrite) and open named sets of open editor tabs.</p>
         <ul>
             <li>Save the current open tabs as a named tab set.</li>
             <li>Overwrite an existing tab set with the current open tabs.</li>
-            <li>Load a saved tab set, restoring its files and selected file.</li>
+            <li>Open a saved tab set, restoring its files and selected file.</li>
             <li>Add or remove tabs from a set through the editor tab context menu, or add all open tabs.</li>
             <li>Add tabs and optionally close the added editor tabs from the dialog.</li>
-            <li>Choose between additive and replacing (default) load modes.</li>
+            <li>Choose between additive and replacing (default) open modes.</li>
         </ul>
     ]]></description>
     
@@ -39,7 +39,7 @@
             <add-to-group group-id="TabSets.ToolsMenuGroup" anchor="last"/>
             <keyboard-shortcut keymap="$default" first-keystroke="ctrl alt shift U"/>
         </action>
-        <action id="TabSets.LoadTabSet" class="com.davidevecchi.tabsets.actions.LoadTabSetAction" text="Load Set..." description="Load a saved set, restoring its open files">
+        <action id="TabSets.LoadTabSet" class="com.davidevecchi.tabsets.actions.LoadTabSetAction" text="Open Set..." description="Open a saved set, restoring its open files">
             <add-to-group group-id="TabSets.ToolsMenuGroup" anchor="last"/>
             <keyboard-shortcut keymap="$default" first-keystroke="ctrl alt shift L"/>
         </action>

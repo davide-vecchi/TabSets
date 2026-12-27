@@ -490,11 +490,11 @@ public final class TabSetService {
 	}
 	
 	/**
-	 * Loads a saved tab set: resolves its files in a background task and then opens them on the EDT.
+	 * Opens a saved tab set: resolves its files in a background task and then opens them on the EDT.
 	 *
-	 * @param project the project in which the tab set is loaded.<br>
+	 * @param project the project in which the tab set is opened.<br>
 	 *
-	 * @param tabSet the tab set to load.<br>
+	 * @param tabSet the tab set to open.<br>
 	 *
 	 * @param closeEditorsOnLoad {@code true} to close the open editors first (replacing mode), {@code false} to keep
 	 *                            them (additive mode).
@@ -509,7 +509,7 @@ public final class TabSetService {
 		
 		final String tabSetName = tabSet.name;
 		
-		final Task.Backgroundable task = new Task.Backgroundable(project, "Loading Tab Set '" + tabSetName + "'", true) {
+		final Task.Backgroundable task = new Task.Backgroundable(project, "Opening Tab Set '" + tabSetName + "'", true) {
 		
 			@Override
 			public void run(@NotNull ProgressIndicator indicator) {
@@ -702,7 +702,7 @@ public final class TabSetService {
 	
 		if (canceled) {
 		
-			notify(project, "Loading tab set '" + tabSetName + "' was canceled.", NotificationType.WARNING);
+			notify(project, "Opening tab set '" + tabSetName + "' was canceled.", NotificationType.WARNING);
 		}
 		else if (project.isDisposed()) {
 		
@@ -722,7 +722,7 @@ public final class TabSetService {
 			}
 			if (! proceed) {
 			
-				notify(project, "Loading tab set '" + tabSetName + "' was canceled because of unsaved changes.", NotificationType.WARNING);
+				notify(project, "Opening tab set '" + tabSetName + "' was canceled because of unsaved changes.", NotificationType.WARNING);
 			}
 			else {
 			
@@ -765,11 +765,11 @@ public final class TabSetService {
 				
 					final String skippedText = skippedFiles == 1 ? " missing or non-local file" : " missing or non-local files";
 					
-					message = "Loaded tab set '" + tabSetName + "' (" + fileCountText(resolvedFiles.size()) + "); skipped " + skippedFiles + skippedText + ".";
+					message = "Opened tab set '" + tabSetName + "' (" + fileCountText(resolvedFiles.size()) + "); skipped " + skippedFiles + skippedText + ".";
 				}
 				else {
 				
-					message = "Loaded tab set '" + tabSetName + "' (" + fileCountText(resolvedFiles.size()) + ").";
+					message = "Opened tab set '" + tabSetName + "' (" + fileCountText(resolvedFiles.size()) + ").";
 				}
 				notify(project, message, NotificationType.INFORMATION);
 			}
@@ -804,15 +804,15 @@ public final class TabSetService {
 	}
 	
 	/**
-	 * Asks the user whether to save, discard or cancel when loading would close files with unsaved changes.
+	 * Asks the user whether to save, discard or cancel when opening would close files with unsaved changes.
 	 *
 	 * @param project the project in which the confirmation dialog is shown.
 	 *
-	 * @return {@code true} to save or discard and continue, {@code false} to cancel the load.
+	 * @return {@code true} to save or discard and continue, {@code false} to cancel the open.
 	 */
 	private static boolean confirmCloseUnsavedFiles(Project project) {
 	
-		final int choice = Messages.showYesNoCancelDialog(project, "Some open files have unsaved changes. Save them before loading the tab set?", "Unsaved Changes", "Save All", "Discard", "Cancel", Messages.getQuestionIcon());
+		final int choice = Messages.showYesNoCancelDialog(project, "Some open files have unsaved changes. Save them before opening the tab set?", "Unsaved Changes", "Save All", "Discard", "Cancel", Messages.getQuestionIcon());
 		
 		final boolean result;
 		

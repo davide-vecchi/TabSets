@@ -3,7 +3,7 @@ package com.davidevecchi.tabsets.actions;
 import com.davidevecchi.tabsets.ui.TabSetsDialog.Operation;
 
 /**
- * Action opening the TabSets dialog on the Load operation.
+ * Action opening the TabSets dialog on the Open set operation.
  */
 public final class LoadTabSetAction extends AbstractTabSetAction {
 
@@ -12,7 +12,7 @@ public final class LoadTabSetAction extends AbstractTabSetAction {
 	 */
 	public LoadTabSetAction() {
 	
-		super(Operation.LOAD, "Load Set");
+		super(Operation.LOAD, "Open Set");
 	}
 	
 }

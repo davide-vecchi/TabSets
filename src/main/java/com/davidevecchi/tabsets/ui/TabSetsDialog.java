@@ -36,7 +36,7 @@ import java.util.Set;
 
 
 /**
- * Combined dialog for saving, updating (overwriting), loading, adding tabs to and removing tabs from tab sets.
+ * Combined dialog for saving, updating (overwriting), opening, adding tabs to and removing tabs from tab sets.
  */
 public final class TabSetsDialog extends DialogWrapper {
 
@@ -56,7 +56,7 @@ public final class TabSetsDialog extends DialogWrapper {
 		UPDATE,
 		
 		/**
-		 * Loads an existing tab set selected from the drop-down list.
+		 * Opens an existing tab set selected from the drop-down list.
 		 */
 		LOAD,
 		
@@ -104,7 +104,7 @@ public final class TabSetsDialog extends DialogWrapper {
 	private final ComboBox<String> updateCombo;
 	
 	/**
-	 * Non-editable drop-down list of existing tab set names used by the Load operation.
+	 * Non-editable drop-down list of existing tab set names used by the Open set operation.
 	 */
 	private final ComboBox<String> loadCombo;
 	
@@ -135,7 +135,7 @@ public final class TabSetsDialog extends DialogWrapper {
 	private final JRadioButton updateRadio = new JRadioButton("Update existing set");
 	
 	/**
-	 * Radio button selecting the Load operation.
+	 * Radio button selecting the Open set operation.
 	 */
 	private final JRadioButton loadRadio = new JRadioButton("Open set");
 	
@@ -155,9 +155,9 @@ public final class TabSetsDialog extends DialogWrapper {
 	private final JRadioButton removeRadio = new JRadioButton("Remove tab from set");
 	
 	/**
-	 * Checkbox choosing replacing mode ({@code true}) or additive mode ({@code false}) for loading.
+	 * Checkbox choosing replacing mode ({@code true}) or additive mode ({@code false}) for opening.
 	 */
-	private final JCheckBox closeEditorsCheckBox = new JCheckBox("Close editors not in the set before loading (replacing mode)");
+	private final JCheckBox closeEditorsCheckBox = new JCheckBox("Close editors not in the set before opening (replacing mode)");
 	
 	/**
 	 * Card panel holding the operation-specific controls.
@@ -539,8 +539,8 @@ public final class TabSetsDialog extends DialogWrapper {
 	}
 	
 	/**
-	 * Validates the selected operation, persists the load mode setting when Load is selected and performs the
-	 * operation when valid.
+	 * Validates the selected operation, persists the load-mode setting when the Open set operation is selected and
+	 * performs the operation when valid.
 	 */
 	@Override
 	protected void doOKAction() {
@@ -707,11 +707,11 @@ public final class TabSetsDialog extends DialogWrapper {
 	}
 	
 	/**
-	 * Performs the Load operation: starts loading the selected tab set with the chosen load mode.
+	 * Performs the Open set operation: starts opening the selected tab set with the chosen mode.
 	 *
 	 * @param closeEditorsOnLoad {@code true} for replacing mode, {@code false} for additive mode.
 	 *
-	 * @return {@code true} when the load was started, {@code false} when no tab set was selected.
+	 * @return {@code true} when the open was started, {@code false} when no tab set was selected.
 	 */
 	private boolean handleLoad(boolean closeEditorsOnLoad) {
 	
@@ -723,7 +723,7 @@ public final class TabSetsDialog extends DialogWrapper {
 		
 		if (tabSet == null) {
 		
-			setErrorText("There are no saved tab sets to load.");
+			setErrorText("There are no saved tab sets to open.");
 			
 			result = false;
 		}
@@ -977,8 +977,8 @@ public final class TabSetsDialog extends DialogWrapper {
 	}
 	
 	/**
-	 * Shows the card of the given operation, updates the Load checkbox and Add and Close Tab / Remove and Close Tab
-	 * button visibility and updates the OK button text accordingly.
+	 * Shows the card of the given operation, updates the Open set checkbox and Add and Close Tab / Remove and Close
+	 * Tab button visibility and updates the OK button text accordingly.
 	 *
 	 * @param operation the operation whose card is shown.
 	 */
@@ -1022,7 +1022,7 @@ public final class TabSetsDialog extends DialogWrapper {
 		}
 		else if (operation == Operation.LOAD) {
 		
-			okText = "Load";
+			okText = "Open";
 		}
 		else if (operation == Operation.REMOVE_FROM_EXISTING) {
 		
