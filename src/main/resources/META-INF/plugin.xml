@@ -10,7 +10,7 @@
             <li>Save the current open tabs as a named tab set.</li>
             <li>Overwrite an existing tab set with the current open tabs.</li>
             <li>Load a saved tab set, restoring its files and selected file.</li>
-            <li>Add or remove tabs from a tab set through the editor tab context menu, or add all open tabs.</li>
+            <li>Add or remove tabs from a set through the editor tab context menu, or add all open tabs.</li>
             <li>Choose between additive and replacing (default) load modes.</li>
         </ul>
     ]]></description>
@@ -30,34 +30,28 @@
         <group id="TabSets.EditorTabPopupGroup" text="TabSets" description="TabSets actions for the selected editor tabs" popup="true">
             <add-to-group group-id="EditorTabPopupMenu" anchor="last"/>
         </group>
-        <action id="TabSets.SaveTabSet" class="com.davidevecchi.tabsets.actions.SaveTabSetAction" text="Save Tab Set..." description="Save the current open tabs as a named tab set">
+        <action id="TabSets.SaveTabSet" class="com.davidevecchi.tabsets.actions.SaveTabSetAction" text="Save Set..." description="Save the current open tabs as a named set">
             <add-to-group group-id="TabSets.ToolsMenuGroup" anchor="last"/>
             <keyboard-shortcut keymap="$default" first-keystroke="ctrl alt shift S"/>
         </action>
-        <action id="TabSets.UpdateTabSet" class="com.davidevecchi.tabsets.actions.UpdateTabSetAction" text="Update Tab Set..." description="Overwrite an existing tab set with the current open tabs">
+        <action id="TabSets.UpdateTabSet" class="com.davidevecchi.tabsets.actions.UpdateTabSetAction" text="Update Set..." description="Overwrite an existing set with the current open tabs">
             <add-to-group group-id="TabSets.ToolsMenuGroup" anchor="last"/>
             <keyboard-shortcut keymap="$default" first-keystroke="ctrl alt shift U"/>
         </action>
-        <action id="TabSets.LoadTabSet" class="com.davidevecchi.tabsets.actions.LoadTabSetAction" text="Load Tab Set..." description="Load a saved tab set, restoring its open files">
+        <action id="TabSets.LoadTabSet" class="com.davidevecchi.tabsets.actions.LoadTabSetAction" text="Load Set..." description="Load a saved set, restoring its open files">
             <add-to-group group-id="TabSets.ToolsMenuGroup" anchor="last"/>
             <keyboard-shortcut keymap="$default" first-keystroke="ctrl alt shift L"/>
         </action>
-        <action id="TabSets.AddActiveTabToExistingTabSet" class="com.davidevecchi.tabsets.actions.AddActiveTabToExistingTabSetAction" text="Add Active Tab to Existing Tab Set..." description="Add the active tab to an existing tab set">
+        <action id="TabSets.AddActiveTabToSet" class="com.davidevecchi.tabsets.actions.AddActiveTabToSetAction" text="Add Active Tab to Set..." description="Add the active tab to a new or existing set">
             <add-to-group group-id="TabSets.ToolsMenuGroup" anchor="last"/>
         </action>
-        <action id="TabSets.AddActiveTabToNewTabSet" class="com.davidevecchi.tabsets.actions.AddActiveTabToNewTabSetAction" text="Add Active Tab to New Tab Set..." description="Add the active tab to a new tab set">
-            <add-to-group group-id="TabSets.ToolsMenuGroup" anchor="last"/>
-        </action>
-        <action id="TabSets.AddTabToExistingTabSet" class="com.davidevecchi.tabsets.actions.AddTabToExistingTabSetAction" text="Add Tab to Existing Tab Set..." description="Add the selected tab to an existing tab set">
+        <action id="TabSets.AddTabToSet" class="com.davidevecchi.tabsets.actions.AddTabToSetAction" text="Add Tab to Set..." description="Add the selected tab to a new or existing set">
             <add-to-group group-id="TabSets.EditorTabPopupGroup" anchor="last"/>
         </action>
-        <action id="TabSets.AddTabToNewTabSet" class="com.davidevecchi.tabsets.actions.AddTabToNewTabSetAction" text="Add Tab to New Tab Set..." description="Add the selected tab to a new tab set">
+        <action id="TabSets.RemoveTabFromSet" class="com.davidevecchi.tabsets.actions.RemoveTabFromSetAction" text="Remove Tab from Set..." description="Remove the selected tab from a saved set">
             <add-to-group group-id="TabSets.EditorTabPopupGroup" anchor="last"/>
         </action>
-        <action id="TabSets.RemoveTabFromExistingTabSet" class="com.davidevecchi.tabsets.actions.RemoveTabFromExistingTabSetAction" text="Remove Tab from Existing Tab Set..." description="Remove the selected tab from an existing tab set">
-            <add-to-group group-id="TabSets.EditorTabPopupGroup" anchor="last"/>
-        </action>
-        <action id="TabSets.AddAllOpenTabsToExistingTabSet" class="com.davidevecchi.tabsets.actions.AddAllOpenTabsToExistingTabSetAction" text="Add All Open Tabs to Existing Tab Set..." description="Add all currently open tabs to an existing tab set">
+        <action id="TabSets.AddAllOpenTabsToSet" class="com.davidevecchi.tabsets.actions.AddAllOpenTabsToSetAction" text="Add All Open Tabs to Set..." description="Add all currently open tabs to a new or existing set">
             <add-to-group group-id="TabSets.ToolsMenuGroup" anchor="last"/>
             <add-to-group group-id="TabSets.EditorTabPopupGroup" anchor="last"/>
         </action>

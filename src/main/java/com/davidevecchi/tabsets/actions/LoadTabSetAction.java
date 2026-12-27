@@ -12,7 +12,7 @@ public final class LoadTabSetAction extends AbstractTabSetAction {
 	 */
 	public LoadTabSetAction() {
 	
-		super(Operation.LOAD, "Load Tab Set");
+		super(Operation.LOAD, "Load Set");
 	}
 	
 }

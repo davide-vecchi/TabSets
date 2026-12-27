@@ -363,6 +363,21 @@ public final class TabSetsDialog extends DialogWrapper {
 	}
 	
 	/**
+	 * Returns the operation selected by the unified add-tab entries: Add to existing when at least one tab set is
+	 * saved, Add to new otherwise.
+	 *
+	 * @param hasTabSets {@code true} when at least one tab set is saved.
+	 *
+	 * @return {@link Operation#ADD_TO_EXISTING} when a saved set exists, {@link Operation#ADD_TO_NEW} otherwise.
+	 */
+	public static Operation resolveAddOperation(boolean hasTabSets) {
+	
+		final Operation result = hasTabSets ? Operation.ADD_TO_EXISTING : Operation.ADD_TO_NEW;
+		
+		return result;
+	}
+	
+	/**
 	 * Creates the center panel with the operation radio buttons in a two-column grid and the operation-specific cards.
 	 *
 	 * @return the center panel of the dialog.

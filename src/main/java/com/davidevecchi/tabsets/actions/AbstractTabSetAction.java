@@ -128,7 +128,7 @@ public abstract class AbstractTabSetAction extends AnAction {
 	}
 	
 	/**
-	 * Opens the combined TabSets dialog on this action's operation with the active file as target.
+	 * Opens the combined TabSets dialog on this action's initial operation with the active file as target.
 	 *
 	 * @param event the action event.
 	 */
@@ -141,10 +141,26 @@ public abstract class AbstractTabSetAction extends AnAction {
 		
 			final List<VirtualFile> targetFiles = TabSetService.getActiveFiles(project);
 			
-			final TabSetsDialog dialog = new TabSetsDialog(project, this.operation, targetFiles, this.allowedOperations, this.dialogTitle);
+			final Operation initialOperation = getInitialOperation(project);
+			
+			final TabSetsDialog dialog = new TabSetsDialog(project, initialOperation, targetFiles, this.allowedOperations, this.dialogTitle);
 			
 			dialog.showAndGet();
 		}
+	}
+	
+	/**
+	 * Returns the operation selected initially in the dialog opened by this action.
+	 *
+	 * @param project the project in which the action runs.
+	 *
+	 * @return the initial operation, this action's own operation by default.
+	 */
+	protected Operation getInitialOperation(Project project) {
+	
+		final Operation result = this.operation;
+		
+		return result;
 	}
 	
 }

@@ -314,6 +314,17 @@ public final class TabSetsStateTest {
 	}
 	
 	/**
+	 * Verifies the unified add-tab entries choose Add-to-existing when sets exist and Add-to-new otherwise.
+	 */
+	@Test
+	public void addOperationDependsOnSavedSets() {
+	
+		assertEquals(Operation.ADD_TO_EXISTING, TabSetsDialog.resolveAddOperation(true));
+		
+		assertEquals(Operation.ADD_TO_NEW, TabSetsDialog.resolveAddOperation(false));
+	}
+	
+	/**
 	 * Verifies that the dialog enables only available operations belonging to the entry point's allowed set.
 	 */
 	@Test

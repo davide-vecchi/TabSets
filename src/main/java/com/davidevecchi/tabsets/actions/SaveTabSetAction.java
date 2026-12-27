@@ -12,7 +12,7 @@ public final class SaveTabSetAction extends AbstractTabSetAction {
 	 */
 	public SaveTabSetAction() {
 	
-		super(Operation.SAVE, "Save Tab Set");
+		super(Operation.SAVE, "Save Set");
 	}
 	
 }
