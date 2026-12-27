@@ -1,7 +1,6 @@
 package com.davidevecchi.tabsets.actions;
 
 import com.davidevecchi.tabsets.TabSetService;
-import com.davidevecchi.tabsets.TabSetsState;
 import com.davidevecchi.tabsets.ui.TabSetsDialog;
 import com.davidevecchi.tabsets.ui.TabSetsDialog.Operation;
 import com.intellij.openapi.actionSystem.ActionUpdateThread;
@@ -15,7 +14,7 @@ import java.util.EnumSet;
 import java.util.List;
 
 /**
- * Editor tab context menu action removing the selected tabs from a chosen saved tab set.
+ * Editor tab context menu action removing the selected tabs from the saved tab set that contains them.
  */
 public final class RemoveTabFromSetAction extends AnAction {
 
@@ -41,7 +40,7 @@ public final class RemoveTabFromSetAction extends AnAction {
 	}
 	
 	/**
-	 * Enables the action when at least one tab set exists and the context targets at least one file.
+	 * Enables the action when the context targets at least one file that belongs to a saved tab set.
 	 *
 	 * @param event the action event.
 	 */
@@ -58,17 +57,15 @@ public final class RemoveTabFromSetAction extends AnAction {
 		}
 		else {
 		
-			final TabSetsState state = TabSetsState.getInstance(project);
-			
 			final List<VirtualFile> files = TabSetService.getContextFiles(project, event.getDataContext());
 			
-			enabled = ! state.getNames().isEmpty() && ! files.isEmpty();
+			enabled = ! files.isEmpty() && TabSetService.findTabSetForRemoval(project, files) != null;
 		}
 		event.getPresentation().setEnabled(enabled);
 	}
 	
 	/**
-	 * Opens the shared dialog on the Remove tab from existing tab set operation with the context tabs as target.
+	 * Opens the shared dialog on the Remove tab from set operation with the context tabs as target.
 	 *
 	 * @param event the action event.
 	 */
@@ -81,7 +78,7 @@ public final class RemoveTabFromSetAction extends AnAction {
 		
 			final List<VirtualFile> files = TabSetService.getContextFiles(project, event.getDataContext());
 			
-			if (! files.isEmpty()) {
+			if (! files.isEmpty() && TabSetService.findTabSetForRemoval(project, files) != null) {
 			
 				final TabSetsDialog dialog = new TabSetsDialog(project, Operation.REMOVE_FROM_EXISTING, files, EnumSet.of(Operation.REMOVE_FROM_EXISTING), "Remove Tab from Set");
 				

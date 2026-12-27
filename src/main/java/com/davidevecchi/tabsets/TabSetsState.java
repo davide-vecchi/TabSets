@@ -294,6 +294,29 @@ public final class TabSetsState implements PersistentStateComponent<TabSetsState
 	}
 	
 	/**
+	 * Returns the first saved tab set, in insertion order, that contains at least one of the given stored paths.
+	 *
+	 * @param storedPaths the stored paths to look for.
+	 *
+	 * @return the first tab set containing any of the paths, or {@code null} when no saved tab set contains one.
+	 */
+	public TabSet findTabSetContainingAny(List<String> storedPaths) {
+	
+		TabSet result = null;
+		
+		for (TabSet tabSet : this.state.tabSets) {
+		
+			if (tabSet != null && containsAnyPath(tabSet, storedPaths)) {
+			
+				result = tabSet;
+				
+				break;
+			}
+		}
+		return result;
+	}
+	
+	/**
 	 * Returns the persistent state of the component.
 	 *
 	 * @return the live persistent state.

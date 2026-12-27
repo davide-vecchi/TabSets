@@ -71,7 +71,7 @@ public final class TabSetsDialog extends DialogWrapper {
 		ADD_TO_NEW,
 		
 		/**
-		 * Removes the target tabs from an existing tab set selected from the drop-down list.
+		 * Removes the target tabs from the tab set containing them, shown in the disabled drop-down list.
 		 */
 		REMOVE_FROM_EXISTING
 		
@@ -114,7 +114,8 @@ public final class TabSetsDialog extends DialogWrapper {
 	private final ComboBox<String> addExistingCombo;
 	
 	/**
-	 * Non-editable drop-down list of existing tab set names used by the Remove-from-existing operation.
+	 * Disabled drop-down list showing the saved tab set that contains the target tabs of the Remove-from-set
+	 * operation.
 	 */
 	private final ComboBox<String> removeCombo;
 	
@@ -136,7 +137,7 @@ public final class TabSetsDialog extends DialogWrapper {
 	/**
 	 * Radio button selecting the Load operation.
 	 */
-	private final JRadioButton loadRadio = new JRadioButton("Load set");
+	private final JRadioButton loadRadio = new JRadioButton("Open set");
 	
 	/**
 	 * Radio button selecting the Add-to-existing operation.
@@ -151,7 +152,7 @@ public final class TabSetsDialog extends DialogWrapper {
 	/**
 	 * Radio button selecting the Remove-from-existing operation.
 	 */
-	private final JRadioButton removeRadio = new JRadioButton("Remove tab from existing set");
+	private final JRadioButton removeRadio = new JRadioButton("Remove tab from set");
 	
 	/**
 	 * Checkbox choosing replacing mode ({@code true}) or additive mode ({@code false}) for loading.
@@ -167,6 +168,11 @@ public final class TabSetsDialog extends DialogWrapper {
 	 * Dialog action adding the target tabs and then closing their editor tabs, shown only for the add operations.
 	 */
 	private final Action addAndCloseAction;
+	
+	/**
+	 * Dialog action removing the target tabs and then closing their editor tabs, shown only for the remove operation.
+	 */
+	private final Action removeAndCloseAction;
 	
 	/**
 	 * Creates the dialog showing the given initial operation.
@@ -201,6 +207,16 @@ public final class TabSetsDialog extends DialogWrapper {
 			
 		};
 		
+		this.removeAndCloseAction = new DialogWrapperAction("Remove and Close Tab") {
+		
+			@Override
+			protected void doAction(ActionEvent event) {
+			
+				handleRemoveAndClose();
+			}
+			
+		};
+		
 		final List<String> names = this.state.getNames();
 		
 		final String[] nameArray = names.toArray(new String[0]);
@@ -221,6 +237,8 @@ public final class TabSetsDialog extends DialogWrapper {
 		
 		this.removeCombo.setEditable(false);
 		
+		this.removeCombo.setEnabled(false);
+		
 		final String lastUsedName = this.state.getLastUsedTabSetName();
 		
 		if (lastUsedName != null) {
@@ -230,9 +248,11 @@ public final class TabSetsDialog extends DialogWrapper {
 			this.loadCombo.setSelectedItem(lastUsedName);
 			
 			this.addExistingCombo.setSelectedItem(lastUsedName);
-			
-			this.removeCombo.setSelectedItem(lastUsedName);
 		}
+		final TabSet removalTarget = TabSetService.findTabSetForRemoval(this.project, this.targetFiles);
+		
+		this.removeCombo.setSelectedItem(removalTarget == null ? null : removalTarget.name);
+		
 		this.closeEditorsCheckBox.setSelected(TabSetsSettings.getInstance().isCloseEditorsOnLoad());
 		
 		final ButtonGroup group = new ButtonGroup();
@@ -411,14 +431,29 @@ public final class TabSetsDialog extends DialogWrapper {
 	}
 	
 	/**
-	 * Creates the dialog buttons: OK, Add and Close Tab and Cancel.
+	 * Returns whether the given operation removes tabs from a saved tab set and therefore offers the Remove and Close
+	 * Tab button.
+	 *
+	 * @param operation the operation to check.
+	 *
+	 * @return {@code true} for {@link Operation#REMOVE_FROM_EXISTING}, {@code false} otherwise.
+	 */
+	public static boolean isRemoveOperation(Operation operation) {
+	
+		final boolean result = operation == Operation.REMOVE_FROM_EXISTING;
+		
+		return result;
+	}
+	
+	/**
+	 * Creates the dialog buttons: OK, Add and Close Tab, Remove and Close Tab and Cancel.
 	 *
 	 * @return the dialog actions.
 	 */
 	@Override
 	protected Action[] createActions() {
 	
-		final Action[] result = {getOKAction(), this.addAndCloseAction, getCancelAction()};
+		final Action[] result = {getOKAction(), this.addAndCloseAction, this.removeAndCloseAction, getCancelAction()};
 		
 		return result;
 	}
@@ -536,7 +571,7 @@ public final class TabSetsDialog extends DialogWrapper {
 		}
 		else if (selectedOperation == Operation.REMOVE_FROM_EXISTING) {
 		
-			success = handleRemoveFromExisting();
+			success = handleRemoveFromExisting() != null;
 		}
 		else {
 		
@@ -820,11 +855,11 @@ public final class TabSetsDialog extends DialogWrapper {
 	}
 	
 	/**
-	 * Performs the Remove-from-existing operation: removes the target tabs from the selected existing tab set.
+	 * Performs the Remove-from-set operation: removes the target tabs from the displayed tab set.
 	 *
-	 * @return {@code true} when the tabs were processed, {@code false} when validation failed.
+	 * @return the target files actually removed, or {@code null} when validation failed.
 	 */
-	private boolean handleRemoveFromExisting() {
+	private List<VirtualFile> handleRemoveFromExisting() {
 	
 		final String selectedName = (String) this.removeCombo.getSelectedItem();
 		
@@ -832,29 +867,48 @@ public final class TabSetsDialog extends DialogWrapper {
 		
 		final CaptureResult capture = TabSetService.captureFiles(this.project, this.targetFiles);
 		
-		final boolean result;
+		final List<VirtualFile> result;
 		
 		if (tabSet == null) {
 		
 			setErrorText("There are no saved tab sets to remove from.");
 			
-			result = false;
+			result = null;
 		}
 		else if (capture.filePaths.isEmpty()) {
 		
 			setErrorText("Select a local file to remove from the tab set.");
 			
-			result = false;
+			result = null;
 		}
 		else {
 		
-			TabSetService.removeTabsFromSet(this.project, tabSet, this.targetFiles);
+			result = TabSetService.removeTabsFromSet(this.project, tabSet, this.targetFiles);
 			
 			this.state.setLastUsedTabSetName(tabSet.name);
-			
-			result = true;
 		}
 		return result;
+	}
+	
+	/**
+	 * Performs the Remove-from-set operation and, on success, closes the dialog and the editor tabs of the files that
+	 * were actually removed.
+	 */
+	private void handleRemoveAndClose() {
+	
+		final Operation selectedOperation = getSelectedOperation();
+		
+		if (selectedOperation == Operation.REMOVE_FROM_EXISTING) {
+		
+			final List<VirtualFile> removedFiles = handleRemoveFromExisting();
+			
+			if (removedFiles != null) {
+			
+				close(OK_EXIT_CODE);
+				
+				TabSetService.closeEditorFiles(this.project, removedFiles);
+			}
+		}
 	}
 	
 	/**
@@ -923,8 +977,8 @@ public final class TabSetsDialog extends DialogWrapper {
 	}
 	
 	/**
-	 * Shows the card of the given operation, updates the Load checkbox visibility and updates the OK button text
-	 * accordingly.
+	 * Shows the card of the given operation, updates the Load checkbox and Add and Close Tab / Remove and Close Tab
+	 * button visibility and updates the OK button text accordingly.
 	 *
 	 * @param operation the operation whose card is shown.
 	 */
@@ -945,6 +999,16 @@ public final class TabSetsDialog extends DialogWrapper {
 		if (addAndCloseButton != null) {
 		
 			addAndCloseButton.setVisible(addAndCloseVisible);
+		}
+		final boolean removeAndCloseVisible = isRemoveOperation(operation);
+		
+		this.removeAndCloseAction.setEnabled(removeAndCloseVisible);
+		
+		final JButton removeAndCloseButton = getButton(this.removeAndCloseAction);
+		
+		if (removeAndCloseButton != null) {
+		
+			removeAndCloseButton.setVisible(removeAndCloseVisible);
 		}
 		final String okText;
 		

@@ -431,4 +431,42 @@ public final class TabSetsStateTest {
 		assertEquals("; skipped 2 non-local files", TabSetService.skippedSuffix(2));
 	}
 	
+	/**
+	 * Verifies that the first tab set in insertion order containing any of the given paths is returned.
+	 */
+	@Test
+	public void findTabSetContainingAnyReturnsFirstMatchingSet() {
+	
+		final TabSetsState state = new TabSetsState();
+		
+		final TabSet first = state.putTabSet("First", Collections.singletonList("src/A.java"), null);
+		
+		final TabSet second = state.putTabSet("Second", Collections.singletonList("src/B.java"), null);
+		
+		assertEquals(second, state.findTabSetContainingAny(Collections.singletonList("src/B.java")));
+		
+		assertEquals(first, state.findTabSetContainingAny(Arrays.asList("src/A.java", "src/B.java")));
+		
+		assertNull(state.findTabSetContainingAny(Collections.singletonList("src/Missing.java")));
+	}
+	
+	/**
+	 * Verifies the Remove and Close Tab button is offered only for the remove operation.
+	 */
+	@Test
+	public void removeAndCloseIsAvailableOnlyForRemoveOperation() {
+	
+		assertTrue(TabSetsDialog.isRemoveOperation(Operation.REMOVE_FROM_EXISTING));
+		
+		assertFalse(TabSetsDialog.isRemoveOperation(Operation.SAVE));
+		
+		assertFalse(TabSetsDialog.isRemoveOperation(Operation.UPDATE));
+		
+		assertFalse(TabSetsDialog.isRemoveOperation(Operation.LOAD));
+		
+		assertFalse(TabSetsDialog.isRemoveOperation(Operation.ADD_TO_EXISTING));
+		
+		assertFalse(TabSetsDialog.isRemoveOperation(Operation.ADD_TO_NEW));
+	}
+	
 }

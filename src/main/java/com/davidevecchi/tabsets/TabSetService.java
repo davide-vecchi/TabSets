@@ -246,6 +246,27 @@ public final class TabSetService {
 	}
 	
 	/**
+	 * Returns the saved tab set to remove the given files from: the first saved tab set, in insertion order, that
+	 * contains at least one of the files, or {@code null} when none does.
+	 *
+	 * @param project the project owning the state.<br>
+	 *
+	 * @param files the files the action targets.
+	 *
+	 * @return the tab set containing any of the files, or {@code null}.
+	 */
+	public static TabSet findTabSetForRemoval(Project project, List<VirtualFile> files) {
+	
+		final TabSetsState state = TabSetsState.getInstance(project);
+		
+		final CaptureResult capture = captureFiles(project, files);
+		
+		final TabSet result = state.findTabSetContainingAny(capture.filePaths);
+		
+		return result;
+	}
+	
+	/**
 	 * Adds the given files to the tab set, notifies the user and returns the target files that were actually added.
 	 *
 	 * @param project the project owning the state.<br>
@@ -344,15 +365,18 @@ public final class TabSetService {
 	}
 	
 	/**
-	 * Removes the given files from the tab set and notifies the user.
+	 * Removes the given files from the tab set, notifies the user and returns the target files that were actually
+	 * removed.
 	 *
 	 * @param project the project owning the state.<br>
 	 *
 	 * @param tabSet the tab set to remove the files from.<br>
 	 *
 	 * @param files the files to remove.
+	 *
+	 * @return the target files whose stored paths were removed from the tab set.
 	 */
-	public static void removeTabsFromSet(Project project, TabSet tabSet, List<VirtualFile> files) {
+	public static List<VirtualFile> removeTabsFromSet(Project project, TabSet tabSet, List<VirtualFile> files) {
 	
 		final TabSetsState state = TabSetsState.getInstance(project);
 		
@@ -362,6 +386,19 @@ public final class TabSetService {
 		
 		final int removedCount = removedPaths.size();
 		
+		final List<VirtualFile> result = new ArrayList<>();
+		
+		final String basePath = getBasePath(project);
+		
+		for (VirtualFile file : files) {
+		
+			final boolean removed = isStorable(file) && containsPathIgnoreCase(removedPaths, toStoredPath(basePath, file.getPath()));
+			
+			if (removed && ! result.contains(file)) {
+			
+				result.add(file);
+			}
+		}
 		final String message;
 		
 		if (removedCount > 0) {
@@ -379,6 +416,33 @@ public final class TabSetService {
 			message = "None of the selected tabs are in tab set '" + tabSet.name + "'.";
 		}
 		notify(project, message, NotificationType.INFORMATION);
+		
+		return result;
+	}
+	
+	/**
+	 * Returns whether a list of stored paths contains a path equal ignoring case.
+	 *
+	 * @param paths the stored paths to search, never {@code null}.<br>
+	 *
+	 * @param path the stored path to look for.
+	 *
+	 * @return {@code true} when a matching path is found.
+	 */
+	private static boolean containsPathIgnoreCase(List<String> paths, String path) {
+	
+		boolean result = false;
+		
+		for (String candidate : paths) {
+		
+			if (candidate != null && candidate.equalsIgnoreCase(path)) {
+			
+				result = true;
+				
+				break;
+			}
+		}
+		return result;
 	}
 	
 	/**
