@@ -95,27 +95,30 @@ public final class TabSetsState implements PersistentStateComponent<TabSetsState
 	}
 	
 	/**
-	 * Returns the current tab set: the set last saved, updated, loaded or explicitly made current.
+	 * Returns the last existing tab set chosen from a dialog drop-down, or {@code null} when none is remembered or
+	 * the remembered set no longer exists.
 	 *
-	 * @return the current tab set, or {@code null} when no current set exists.
+	 * @return the display name of the last used tab set, or {@code null}.
 	 */
-	public TabSet getCurrentTabSet() {
+	public String getLastUsedTabSetName() {
 	
-		final TabSet result = this.state.currentTabSetName == null ? null : findByName(this.state.currentTabSetName);
+		final TabSet tabSet = this.state.lastUsedTabSetName == null ? null : findByName(this.state.lastUsedTabSetName);
+		
+		final String result = tabSet == null ? null : tabSet.name;
 		
 		return result;
 	}
 	
 	/**
-	 * Marks the existing tab set with the given name as the current tab set.
+	 * Remembers the tab set chosen from a dialog drop-down as the default selection.
 	 *
-	 * @param name the name of the tab set to make current, or {@code null} to clear the current set.
+	 * @param name the name of the chosen tab set, or {@code null} to clear the default.
 	 */
-	public void setCurrentTabSet(String name) {
+	public void setLastUsedTabSetName(String name) {
 	
 		final TabSet tabSet = findByName(name);
 		
-		this.state.currentTabSetName = tabSet == null ? null : tabSet.name;
+		this.state.lastUsedTabSetName = tabSet == null ? null : tabSet.name;
 	}
 	
 	/**
@@ -151,7 +154,7 @@ public final class TabSetsState implements PersistentStateComponent<TabSetsState
 	
 	/**
 	 * Adds a new tab set or replaces the data of the existing tab set with the same normalized name, keeping the entry
-	 * count unchanged, and makes it the current tab set.
+	 * count unchanged.
 	 *
 	 * @param name the name of the tab set, trimmed before use.<br>
 	 *
@@ -191,8 +194,6 @@ public final class TabSetsState implements PersistentStateComponent<TabSetsState
 			
 			result = existing;
 		}
-		this.state.currentTabSetName = result.name;
-		
 		return result;
 	}
 	
@@ -326,9 +327,9 @@ public final class TabSetsState implements PersistentStateComponent<TabSetsState
 				tabSet.filePaths = new ArrayList<>();
 			}
 		}
-		if (this.state.currentTabSetName != null && findByName(this.state.currentTabSetName) == null) {
+		if (this.state.lastUsedTabSetName != null && findByName(this.state.lastUsedTabSetName) == null) {
 		
-			this.state.currentTabSetName = null;
+			this.state.lastUsedTabSetName = null;
 		}
 	}
 	
@@ -384,9 +385,9 @@ public final class TabSetsState implements PersistentStateComponent<TabSetsState
 		public List<TabSet> tabSets = new ArrayList<>();
 		
 		/**
-		 * Display name of the current tab set (last saved, updated, loaded or made current), or {@code null}.
+		 * Display name of the last tab set chosen from a dialog drop-down, or {@code null}.
 		 */
-		public String currentTabSetName = null;
+		public String lastUsedTabSetName = null;
 		
 	}
 	

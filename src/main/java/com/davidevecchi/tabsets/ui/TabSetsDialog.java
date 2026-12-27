@@ -33,7 +33,7 @@ import java.util.Set;
 
 
 /**
- * Combined dialog for saving, updating (overwriting), loading and adding tabs to tab sets.
+ * Combined dialog for saving, updating (overwriting), loading, adding tabs to and removing tabs from tab sets.
  */
 public final class TabSetsDialog extends DialogWrapper {
 
@@ -58,14 +58,19 @@ public final class TabSetsDialog extends DialogWrapper {
 		LOAD,
 		
 		/**
-		 * Adds the target tabs to an existing tab set selected from the drop-down list and makes it current.
+		 * Adds the target tabs to an existing tab set selected from the drop-down list.
 		 */
 		ADD_TO_EXISTING,
 		
 		/**
-		 * Creates a new tab set with the target tabs and makes it current.
+		 * Creates a new tab set with the target tabs.
 		 */
-		ADD_TO_NEW
+		ADD_TO_NEW,
+		
+		/**
+		 * Removes the target tabs from an existing tab set selected from the drop-down list.
+		 */
+		REMOVE_FROM_EXISTING
 		
 	}
 	
@@ -80,8 +85,8 @@ public final class TabSetsDialog extends DialogWrapper {
 	private final TabSetsState state;
 	
 	/**
-	 * Target files of the two add-tab operations: the active file for Tools entries, the context tabs for editor tab
-	 * entries.
+	 * Target files of the add-tab and remove-tab operations: the active file for Tools entries, the context tabs for
+	 * editor tab entries, all open tabs for the Add All Open Tabs entry.
 	 */
 	private final List<VirtualFile> targetFiles;
 	
@@ -104,6 +109,11 @@ public final class TabSetsDialog extends DialogWrapper {
 	 * Non-editable drop-down list of existing tab set names used by the Add-to-existing operation.
 	 */
 	private final ComboBox<String> addExistingCombo;
+	
+	/**
+	 * Non-editable drop-down list of existing tab set names used by the Remove-from-existing operation.
+	 */
+	private final ComboBox<String> removeCombo;
 	
 	/**
 	 * Name field used by the Add-to-new operation.
@@ -134,6 +144,11 @@ public final class TabSetsDialog extends DialogWrapper {
 	 * Radio button selecting the Add-to-new operation.
 	 */
 	private final JRadioButton addNewRadio = new JRadioButton("Add tab to new tab set");
+	
+	/**
+	 * Radio button selecting the Remove-from-existing operation.
+	 */
+	private final JRadioButton removeRadio = new JRadioButton("Remove tab from existing tab set");
 	
 	/**
 	 * Checkbox choosing replacing mode ({@code true}) or additive mode ({@code false}) for loading.
@@ -184,11 +199,21 @@ public final class TabSetsDialog extends DialogWrapper {
 		
 		this.addExistingCombo.setEditable(false);
 		
-		final TabSet current = this.state.getCurrentTabSet();
+		this.removeCombo = new ComboBox<>(nameArray);
 		
-		if (current != null) {
+		this.removeCombo.setEditable(false);
 		
-			this.addExistingCombo.setSelectedItem(current.name);
+		final String lastUsedName = this.state.getLastUsedTabSetName();
+		
+		if (lastUsedName != null) {
+		
+			this.updateCombo.setSelectedItem(lastUsedName);
+			
+			this.loadCombo.setSelectedItem(lastUsedName);
+			
+			this.addExistingCombo.setSelectedItem(lastUsedName);
+			
+			this.removeCombo.setSelectedItem(lastUsedName);
 		}
 		this.closeEditorsCheckBox.setSelected(TabSetsSettings.getInstance().isCloseEditorsOnLoad());
 		
@@ -204,6 +229,8 @@ public final class TabSetsDialog extends DialogWrapper {
 		
 		group.add(this.addNewRadio);
 		
+		group.add(this.removeRadio);
+		
 		this.saveRadio.addActionListener(event -> showCard(Operation.SAVE));
 		
 		this.updateRadio.addActionListener(event -> showCard(Operation.UPDATE));
@@ -213,6 +240,8 @@ public final class TabSetsDialog extends DialogWrapper {
 		this.addExistingRadio.addActionListener(event -> showCard(Operation.ADD_TO_EXISTING));
 		
 		this.addNewRadio.addActionListener(event -> showCard(Operation.ADD_TO_NEW));
+		
+		this.removeRadio.addActionListener(event -> showCard(Operation.REMOVE_FROM_EXISTING));
 		
 		final boolean hasTabSets = ! names.isEmpty();
 		
@@ -229,6 +258,8 @@ public final class TabSetsDialog extends DialogWrapper {
 		this.addExistingRadio.setEnabled(isOperationEnabled(Operation.ADD_TO_EXISTING, allowedOperations, hasTabSets, hasTargetFiles));
 		
 		this.addNewRadio.setEnabled(isOperationEnabled(Operation.ADD_TO_NEW, allowedOperations, hasTabSets, hasTargetFiles));
+		
+		this.removeRadio.setEnabled(isOperationEnabled(Operation.REMOVE_FROM_EXISTING, allowedOperations, hasTabSets, hasTargetFiles));
 		
 		selectOperation(resolvedOperation);
 		
@@ -262,7 +293,7 @@ public final class TabSetsDialog extends DialogWrapper {
 		
 			result = hasTabSets;
 		}
-		else if (operation == Operation.ADD_TO_EXISTING) {
+		else if (operation == Operation.ADD_TO_EXISTING || operation == Operation.REMOVE_FROM_EXISTING) {
 		
 			result = hasTabSets && hasTargetFiles;
 		}
@@ -371,6 +402,12 @@ public final class TabSetsDialog extends DialogWrapper {
 		
 		addNewPanel.add(this.addNewNameField, BorderLayout.CENTER);
 		
+		final JPanel removePanel = new JPanel(new BorderLayout(8, 8));
+		
+		removePanel.add(new JLabel("Tab set:"), BorderLayout.WEST);
+		
+		removePanel.add(this.removeCombo, BorderLayout.CENTER);
+		
 		this.cardsPanel.add(savePanel, Operation.SAVE.name());
 		
 		this.cardsPanel.add(updatePanel, Operation.UPDATE.name());
@@ -380,6 +417,8 @@ public final class TabSetsDialog extends DialogWrapper {
 		this.cardsPanel.add(addExistingPanel, Operation.ADD_TO_EXISTING.name());
 		
 		this.cardsPanel.add(addNewPanel, Operation.ADD_TO_NEW.name());
+		
+		this.cardsPanel.add(removePanel, Operation.REMOVE_FROM_EXISTING.name());
 		
 		final JPanel operationPanel = new JPanel(new GridLayout(0, 2, 8, 0));
 		
@@ -392,6 +431,8 @@ public final class TabSetsDialog extends DialogWrapper {
 		operationPanel.add(this.addExistingRadio);
 		
 		operationPanel.add(this.addNewRadio);
+		
+		operationPanel.add(this.removeRadio);
 		
 		final JComponent result = FormBuilder.createFormBuilder()
 			.addLabeledComponent("Operation:", operationPanel)
@@ -432,6 +473,10 @@ public final class TabSetsDialog extends DialogWrapper {
 		
 			success = handleAddToExisting();
 		}
+		else if (selectedOperation == Operation.REMOVE_FROM_EXISTING) {
+		
+			success = handleRemoveFromExisting();
+		}
 		else {
 		
 			success = handleAddToNew();
@@ -466,6 +511,10 @@ public final class TabSetsDialog extends DialogWrapper {
 		else if (this.addNewRadio.isSelected()) {
 		
 			result = Operation.ADD_TO_NEW;
+		}
+		else if (this.removeRadio.isSelected()) {
+		
+			result = Operation.REMOVE_FROM_EXISTING;
 		}
 		else {
 		
@@ -552,6 +601,8 @@ public final class TabSetsDialog extends DialogWrapper {
 			
 			final TabSet saved = this.state.putTabSet(selectedName, capture.filePaths, capture.selectedFilePath);
 			
+			this.state.setLastUsedTabSetName(saved.name);
+			
 			notifySaved(saved, capture.skippedFiles, true);
 			
 			result = true;
@@ -582,7 +633,7 @@ public final class TabSetsDialog extends DialogWrapper {
 		}
 		else {
 		
-			this.state.setCurrentTabSet(tabSet.name);
+			this.state.setLastUsedTabSetName(tabSet.name);
 			
 			TabSetService.load(this.project, tabSet, closeEditorsOnLoad);
 			
@@ -592,8 +643,8 @@ public final class TabSetsDialog extends DialogWrapper {
 	}
 	
 	/**
-	 * Performs the Add-to-existing operation: appends the target tabs to the selected existing tab set, keeps its
-	 * selected file and makes it current.
+	 * Performs the Add-to-existing operation: appends the target tabs to the selected existing tab set and keeps its
+	 * selected file.
 	 *
 	 * @return {@code true} when the tabs were processed, {@code false} when validation failed.
 	 */
@@ -621,7 +672,9 @@ public final class TabSetsDialog extends DialogWrapper {
 		}
 		else {
 		
-			TabSetService.addTabsToSet(this.project, tabSet, this.targetFiles, true);
+			TabSetService.addTabsToSet(this.project, tabSet, this.targetFiles);
+			
+			this.state.setLastUsedTabSetName(tabSet.name);
 			
 			result = true;
 		}
@@ -630,7 +683,7 @@ public final class TabSetsDialog extends DialogWrapper {
 	
 	/**
 	 * Performs the Add-to-new operation: creates a new tab set with the target tabs, rejecting a name that already
-	 * exists, and makes it current.
+	 * exists.
 	 *
 	 * @return {@code true} when the tab set was created, {@code false} when validation failed.
 	 */
@@ -669,6 +722,44 @@ public final class TabSetsDialog extends DialogWrapper {
 			final TabSet saved = this.state.putTabSet(trimmedName, capture.filePaths, selectedFilePath);
 			
 			notifyCreated(saved, capture.skippedFiles);
+			
+			result = true;
+		}
+		return result;
+	}
+	
+	/**
+	 * Performs the Remove-from-existing operation: removes the target tabs from the selected existing tab set.
+	 *
+	 * @return {@code true} when the tabs were processed, {@code false} when validation failed.
+	 */
+	private boolean handleRemoveFromExisting() {
+	
+		final String selectedName = (String) this.removeCombo.getSelectedItem();
+		
+		final TabSet tabSet = selectedName == null ? null : this.state.findByName(selectedName);
+		
+		final CaptureResult capture = TabSetService.captureFiles(this.project, this.targetFiles);
+		
+		final boolean result;
+		
+		if (tabSet == null) {
+		
+			setErrorText("There are no saved tab sets to remove from.");
+			
+			result = false;
+		}
+		else if (capture.filePaths.isEmpty()) {
+		
+			setErrorText("Select a local file to remove from the tab set.");
+			
+			result = false;
+		}
+		else {
+		
+			TabSetService.removeTabsFromSet(this.project, tabSet, this.targetFiles);
+			
+			this.state.setLastUsedTabSetName(tabSet.name);
 			
 			result = true;
 		}
@@ -730,9 +821,13 @@ public final class TabSetsDialog extends DialogWrapper {
 		
 			this.addExistingRadio.setSelected(true);
 		}
-		else {
+		else if (operation == Operation.ADD_TO_NEW) {
 		
 			this.addNewRadio.setSelected(true);
+		}
+		else {
+		
+			this.removeRadio.setSelected(true);
 		}
 	}
 	
@@ -764,9 +859,9 @@ public final class TabSetsDialog extends DialogWrapper {
 		
 			okText = "Load";
 		}
-		else if (operation == Operation.ADD_TO_EXISTING) {
+		else if (operation == Operation.REMOVE_FROM_EXISTING) {
 		
-			okText = "Add and Make Current";
+			okText = "Remove";
 		}
 		else {
 		

@@ -87,30 +87,35 @@ public final class TabSetsStateTest {
 	}
 	
 	/**
-	 * Verifies current-set tracking: save/overwrite makes the set current and explicit selection matches by name.
+	 * Verifies last-used tracking: explicit selection matches by name, saving does not change it, and missing names
+	 * clear it.
 	 */
 	@Test
-	public void currentTabSetFollowsSavedAndSelectedSets() {
+	public void lastUsedTabSetFollowsExplicitSelectionOnly() {
 	
 		final TabSetsState state = new TabSetsState();
 		
+		assertNull(state.getLastUsedTabSetName());
+		
 		state.putTabSet("First", Collections.singletonList("src/A.java"), null);
 		
-		assertNotNull(state.getCurrentTabSet());
-		
-		assertEquals("First", state.getCurrentTabSet().name);
+		assertNull(state.getLastUsedTabSetName());
 		
 		state.putTabSet("Second", Collections.singletonList("src/B.java"), null);
 		
-		assertEquals("Second", state.getCurrentTabSet().name);
+		assertNull(state.getLastUsedTabSetName());
 		
-		state.setCurrentTabSet("  first  ");
+		state.setLastUsedTabSetName("  first  ");
 		
-		assertEquals("First", state.getCurrentTabSet().name);
+		assertEquals("First", state.getLastUsedTabSetName());
 		
-		state.setCurrentTabSet("missing");
+		state.putTabSet("Third", Collections.singletonList("src/C.java"), null);
 		
-		assertNull(state.getCurrentTabSet());
+		assertEquals("First", state.getLastUsedTabSetName());
+		
+		state.setLastUsedTabSetName("missing");
+		
+		assertNull(state.getLastUsedTabSetName());
 	}
 	
 	/**
@@ -157,8 +162,6 @@ public final class TabSetsStateTest {
 		assertTrue(tabSet.filePaths.isEmpty());
 		
 		assertEquals(1, state.getTabSets().size());
-		
-		assertEquals("Work", state.getCurrentTabSet().name);
 	}
 	
 	/**
@@ -188,6 +191,8 @@ public final class TabSetsStateTest {
 		
 		state.putTabSet("Work", Arrays.asList("src/A.java", "src/B.java"), "src/B.java");
 		
+		state.setLastUsedTabSetName("Work");
+		
 		final Element element = XmlSerializer.serialize(state.getState());
 		
 		final TabSetsState.Data restoredData = XmlSerializer.deserialize(element, TabSetsState.Data.class);
@@ -208,9 +213,24 @@ public final class TabSetsStateTest {
 		
 		assertEquals("src/B.java", found.selectedFilePath);
 		
-		assertNotNull(restored.getCurrentTabSet());
+		assertEquals("Work", restored.getLastUsedTabSetName());
+	}
+	
+	/**
+	 * Verifies that a missing remembered tab set name is cleared when loading state.
+	 */
+	@Test
+	public void loadStateClearsMissingLastUsedTabSet() {
+	
+		final TabSetsState state = new TabSetsState();
 		
-		assertEquals("Work", restored.getCurrentTabSet().name);
+		final TabSetsState.Data data = new TabSetsState.Data();
+		
+		data.lastUsedTabSetName = "Missing";
+		
+		state.loadState(data);
+		
+		assertNull(state.getState().lastUsedTabSetName);
 	}
 	
 	/**
@@ -266,6 +286,12 @@ public final class TabSetsStateTest {
 		assertFalse(TabSetsDialog.isOperationAvailable(Operation.ADD_TO_NEW, false, false));
 		
 		assertTrue(TabSetsDialog.isOperationAvailable(Operation.ADD_TO_NEW, false, true));
+		
+		assertFalse(TabSetsDialog.isOperationAvailable(Operation.REMOVE_FROM_EXISTING, true, false));
+		
+		assertFalse(TabSetsDialog.isOperationAvailable(Operation.REMOVE_FROM_EXISTING, false, true));
+		
+		assertTrue(TabSetsDialog.isOperationAvailable(Operation.REMOVE_FROM_EXISTING, true, true));
 	}
 	
 	/**
@@ -281,6 +307,10 @@ public final class TabSetsStateTest {
 		assertEquals(Operation.SAVE, TabSetsDialog.resolveInitialOperation(Operation.UPDATE, false, true));
 		
 		assertEquals(Operation.SAVE, TabSetsDialog.resolveInitialOperation(Operation.ADD_TO_NEW, true, false));
+		
+		assertEquals(Operation.REMOVE_FROM_EXISTING, TabSetsDialog.resolveInitialOperation(Operation.REMOVE_FROM_EXISTING, true, true));
+		
+		assertEquals(Operation.SAVE, TabSetsDialog.resolveInitialOperation(Operation.REMOVE_FROM_EXISTING, false, false));
 	}
 	
 	/**
@@ -294,6 +324,8 @@ public final class TabSetsStateTest {
 		final Set<Operation> wholeSet = EnumSet.of(Operation.SAVE, Operation.UPDATE, Operation.LOAD);
 		
 		final Set<Operation> saveOnly = EnumSet.of(Operation.SAVE);
+		
+		final Set<Operation> removeOnly = EnumSet.of(Operation.REMOVE_FROM_EXISTING);
 		
 		assertTrue(TabSetsDialog.isOperationEnabled(Operation.ADD_TO_NEW, tabTarget, true, true));
 		
@@ -322,6 +354,12 @@ public final class TabSetsStateTest {
 		assertFalse(TabSetsDialog.isOperationEnabled(Operation.UPDATE, saveOnly, true, true));
 		
 		assertFalse(TabSetsDialog.isOperationEnabled(Operation.ADD_TO_NEW, saveOnly, true, true));
+		
+		assertTrue(TabSetsDialog.isOperationEnabled(Operation.REMOVE_FROM_EXISTING, removeOnly, true, true));
+		
+		assertFalse(TabSetsDialog.isOperationEnabled(Operation.REMOVE_FROM_EXISTING, removeOnly, false, true));
+		
+		assertFalse(TabSetsDialog.isOperationEnabled(Operation.REMOVE_FROM_EXISTING, tabTarget, true, true));
 	}
 	
 	/**

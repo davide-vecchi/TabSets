@@ -15,14 +15,14 @@ import java.util.EnumSet;
 import java.util.List;
 
 /**
- * Editor tab context menu action adding the selected tabs to a chosen existing tab set and making it current.
+ * Action adding all currently open tabs to a chosen existing tab set; shown in the Tools menu and the editor tab menu.
  */
-public final class AddTabToSetAndMakeCurrentAction extends AnAction {
+public final class AddAllOpenTabsToExistingTabSetAction extends AnAction {
 
 	/**
 	 * Creates the action.
 	 */
-	public AddTabToSetAndMakeCurrentAction() {
+	public AddAllOpenTabsToExistingTabSetAction() {
 	
 		super();
 	}
@@ -41,7 +41,7 @@ public final class AddTabToSetAndMakeCurrentAction extends AnAction {
 	}
 	
 	/**
-	 * Enables the action when at least one tab set exists and the context targets at least one file.
+	 * Enables the action when at least one tab set exists and at least one editor tab is open.
 	 *
 	 * @param event the action event.
 	 */
@@ -60,7 +60,7 @@ public final class AddTabToSetAndMakeCurrentAction extends AnAction {
 		
 			final TabSetsState state = TabSetsState.getInstance(project);
 			
-			final List<VirtualFile> files = TabSetService.getContextFiles(project, event.getDataContext());
+			final List<VirtualFile> files = TabSetService.getOpenFiles(project);
 			
 			enabled = ! state.getNames().isEmpty() && ! files.isEmpty();
 		}
@@ -68,7 +68,7 @@ public final class AddTabToSetAndMakeCurrentAction extends AnAction {
 	}
 	
 	/**
-	 * Opens the shared dialog on the Add tab to existing tab set operation with the context tabs as target.
+	 * Opens the shared dialog on the Add tab to existing tab set operation with all currently open tabs as target.
 	 *
 	 * @param event the action event.
 	 */
@@ -79,11 +79,13 @@ public final class AddTabToSetAndMakeCurrentAction extends AnAction {
 		
 		if (project != null) {
 		
-			final List<VirtualFile> files = TabSetService.getContextFiles(project, event.getDataContext());
+			final TabSetsState state = TabSetsState.getInstance(project);
 			
-			if (! files.isEmpty()) {
+			final List<VirtualFile> files = TabSetService.getOpenFiles(project);
 			
-				final TabSetsDialog dialog = new TabSetsDialog(project, Operation.ADD_TO_EXISTING, files, EnumSet.of(Operation.ADD_TO_EXISTING, Operation.ADD_TO_NEW), "Add Tab to Set and Make Set Current");
+			if (! state.getNames().isEmpty() && ! files.isEmpty()) {
+			
+				final TabSetsDialog dialog = new TabSetsDialog(project, Operation.ADD_TO_EXISTING, files, EnumSet.of(Operation.ADD_TO_EXISTING, Operation.ADD_TO_NEW), "Add All Open Tabs to Existing Tab Set");
 				
 				dialog.showAndGet();
 			}

@@ -1,9 +1,9 @@
 package com.davidevecchi.tabsets.actions;
 
-import com.davidevecchi.tabsets.TabSet;
 import com.davidevecchi.tabsets.TabSetService;
-import com.davidevecchi.tabsets.TabSetService.CaptureResult;
 import com.davidevecchi.tabsets.TabSetsState;
+import com.davidevecchi.tabsets.ui.TabSetsDialog;
+import com.davidevecchi.tabsets.ui.TabSetsDialog.Operation;
 import com.intellij.openapi.actionSystem.ActionUpdateThread;
 import com.intellij.openapi.actionSystem.AnAction;
 import com.intellij.openapi.actionSystem.AnActionEvent;
@@ -11,17 +11,18 @@ import com.intellij.openapi.project.Project;
 import com.intellij.openapi.vfs.VirtualFile;
 import org.jetbrains.annotations.NotNull;
 
+import java.util.EnumSet;
 import java.util.List;
 
 /**
- * Editor tab context menu action removing the selected tabs from the current tab set.
+ * Editor tab context menu action adding the selected tabs to a chosen existing tab set.
  */
-public final class RemoveTabFromCurrentSetAction extends AnAction {
+public final class AddTabToExistingTabSetAction extends AnAction {
 
 	/**
 	 * Creates the action.
 	 */
-	public RemoveTabFromCurrentSetAction() {
+	public AddTabToExistingTabSetAction() {
 	
 		super();
 	}
@@ -40,7 +41,7 @@ public final class RemoveTabFromCurrentSetAction extends AnAction {
 	}
 	
 	/**
-	 * Enables the action when a current tab set exists and contains at least one of the context files.
+	 * Enables the action when at least one tab set exists and the context targets at least one file.
 	 *
 	 * @param event the action event.
 	 */
@@ -59,26 +60,15 @@ public final class RemoveTabFromCurrentSetAction extends AnAction {
 		
 			final TabSetsState state = TabSetsState.getInstance(project);
 			
-			final TabSet current = state.getCurrentTabSet();
-			
 			final List<VirtualFile> files = TabSetService.getContextFiles(project, event.getDataContext());
 			
-			if (current != null && ! files.isEmpty()) {
-			
-				final CaptureResult capture = TabSetService.captureFiles(project, files);
-				
-				enabled = state.containsAnyPath(current, capture.filePaths);
-			}
-			else {
-			
-				enabled = false;
-			}
+			enabled = ! state.getNames().isEmpty() && ! files.isEmpty();
 		}
 		event.getPresentation().setEnabled(enabled);
 	}
 	
 	/**
-	 * Removes the context tabs from the current tab set.
+	 * Opens the shared dialog on the Add tab to existing tab set operation with the context tabs as target.
 	 *
 	 * @param event the action event.
 	 */
@@ -91,7 +81,12 @@ public final class RemoveTabFromCurrentSetAction extends AnAction {
 		
 			final List<VirtualFile> files = TabSetService.getContextFiles(project, event.getDataContext());
 			
-			TabSetService.removeTabsFromCurrentSet(project, files);
+			if (! files.isEmpty()) {
+			
+				final TabSetsDialog dialog = new TabSetsDialog(project, Operation.ADD_TO_EXISTING, files, EnumSet.of(Operation.ADD_TO_EXISTING, Operation.ADD_TO_NEW), "Add Tab to Existing Tab Set");
+				
+				dialog.showAndGet();
+			}
 		}
 	}
 	

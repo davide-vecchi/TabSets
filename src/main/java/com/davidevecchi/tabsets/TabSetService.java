@@ -227,17 +227,33 @@ public final class TabSetService {
 	}
 	
 	/**
-	 * Adds the given files to the tab set and notifies the user; optionally makes the tab set current.
+	 * Returns all currently open files of the project, including non-local files.
+	 *
+	 * @param project the project whose open files are returned.
+	 *
+	 * @return a list with the open files.
+	 */
+	public static List<VirtualFile> getOpenFiles(Project project) {
+	
+		final List<VirtualFile> result = new ArrayList<>();
+		
+		for (VirtualFile file : FileEditorManager.getInstance(project).getOpenFiles()) {
+		
+			result.add(file);
+		}
+		return result;
+	}
+	
+	/**
+	 * Adds the given files to the tab set and notifies the user.
 	 *
 	 * @param project the project owning the state.<br>
 	 *
 	 * @param tabSet the tab set to add the files to.<br>
 	 *
-	 * @param files the files to add.<br>
-	 *
-	 * @param makeCurrent {@code true} to make the tab set the current tab set.
+	 * @param files the files to add.
 	 */
-	public static void addTabsToSet(Project project, TabSet tabSet, List<VirtualFile> files, boolean makeCurrent) {
+	public static void addTabsToSet(Project project, TabSet tabSet, List<VirtualFile> files) {
 	
 		final TabSetsState state = TabSetsState.getInstance(project);
 		
@@ -247,19 +263,13 @@ public final class TabSetService {
 		
 		final int addedCount = addedPaths.size();
 		
-		if (makeCurrent) {
-		
-			state.setCurrentTabSet(tabSet.name);
-		}
 		final String message;
 		
 		if (addedCount > 0) {
 		
-			final String currentSuffix = makeCurrent ? " and made it current" : "";
-			
 			final String addedText = addedCount == 1 ? "'" + tabName(addedPaths.get(0)) + "'" : addedCount + " tabs";
 			
-			message = "Added " + addedText + " to tab set '" + tabSet.name + "'" + currentSuffix + skippedSuffix(capture.skippedFiles) + ".";
+			message = "Added " + addedText + " to tab set '" + tabSet.name + "'" + skippedSuffix(capture.skippedFiles) + ".";
 		}
 		else if (capture.filePaths.isEmpty()) {
 		
@@ -273,112 +283,41 @@ public final class TabSetService {
 	}
 	
 	/**
-	 * Adds the given files to the current tab set and notifies the user.
+	 * Removes the given files from the tab set and notifies the user.
 	 *
 	 * @param project the project owning the state.<br>
 	 *
-	 * @param files the files to add.
-	 */
-	public static void addTabsToCurrentSet(Project project, List<VirtualFile> files) {
-	
-		final TabSet current = TabSetsState.getInstance(project).getCurrentTabSet();
-		
-		if (current == null) {
-		
-			notify(project, "There is no current tab set. Save, update or load a tab set first.", NotificationType.WARNING);
-		}
-		else {
-		
-			addTabsToSet(project, current, files, false);
-		}
-	}
-	
-	/**
-	 * Removes the given files from the current tab set and notifies the user.
-	 *
-	 * @param project the project owning the state.<br>
+	 * @param tabSet the tab set to remove the files from.<br>
 	 *
 	 * @param files the files to remove.
 	 */
-	public static void removeTabsFromCurrentSet(Project project, List<VirtualFile> files) {
+	public static void removeTabsFromSet(Project project, TabSet tabSet, List<VirtualFile> files) {
 	
 		final TabSetsState state = TabSetsState.getInstance(project);
 		
-		final TabSet current = state.getCurrentTabSet();
+		final CaptureResult capture = captureFiles(project, files);
 		
-		if (current == null) {
+		final List<String> removedPaths = state.removeFilePaths(tabSet, capture.filePaths);
 		
-			notify(project, "There is no current tab set. Save, update or load a tab set first.", NotificationType.WARNING);
+		final int removedCount = removedPaths.size();
+		
+		final String message;
+		
+		if (removedCount > 0) {
+		
+			final String removedText = removedCount == 1 ? "'" + tabName(removedPaths.get(0)) + "'" : removedCount + " tabs";
+			
+			message = "Removed " + removedText + " from tab set '" + tabSet.name + "'" + skippedSuffix(capture.skippedFiles) + ".";
+		}
+		else if (capture.filePaths.isEmpty()) {
+		
+			message = "No storable tabs selected" + skippedSuffix(capture.skippedFiles) + ".";
 		}
 		else {
 		
-			final CaptureResult capture = captureFiles(project, files);
-			
-			final List<String> removedPaths = state.removeFilePaths(current, capture.filePaths);
-			
-			final int removedCount = removedPaths.size();
-			
-			final String message;
-			
-			if (removedCount > 0) {
-			
-				final String removedText = removedCount == 1 ? "'" + tabName(removedPaths.get(0)) + "'" : removedCount + " tabs";
-				
-				message = "Removed " + removedText + " from tab set '" + current.name + "'" + skippedSuffix(capture.skippedFiles) + ".";
-			}
-			else if (capture.filePaths.isEmpty()) {
-			
-				message = "No storable tabs selected" + skippedSuffix(capture.skippedFiles) + ".";
-			}
-			else {
-			
-				message = "None of the selected tabs are in tab set '" + current.name + "'.";
-			}
-			notify(project, message, NotificationType.INFORMATION);
+			message = "None of the selected tabs are in tab set '" + tabSet.name + "'.";
 		}
-	}
-	
-	/**
-	 * Adds all currently open tabs to the current tab set and notifies the user.
-	 *
-	 * @param project the project whose open tabs are added.
-	 */
-	public static void addAllOpenTabsToCurrentSet(Project project) {
-	
-		final TabSetsState state = TabSetsState.getInstance(project);
-		
-		final TabSet current = state.getCurrentTabSet();
-		
-		if (current == null) {
-		
-			notify(project, "There is no current tab set. Save, update or load a tab set first.", NotificationType.WARNING);
-		}
-		else {
-		
-			final CaptureResult capture = capture(project);
-			
-			final List<String> addedPaths = state.addFilePaths(current, capture.filePaths);
-			
-			final int addedCount = addedPaths.size();
-			
-			final String message;
-			
-			if (addedCount > 0) {
-			
-				final String addedText = addedCount == 1 ? "'" + tabName(addedPaths.get(0)) + "'" : addedCount + " open tabs";
-				
-				message = "Added " + addedText + " to current tab set '" + current.name + "'" + skippedSuffix(capture.skippedFiles) + ".";
-			}
-			else if (capture.filePaths.isEmpty()) {
-			
-				message = "No storable open tabs" + skippedSuffix(capture.skippedFiles) + ".";
-			}
-			else {
-			
-				message = "All open tabs are already in current tab set '" + current.name + "'.";
-			}
-			notify(project, message, NotificationType.INFORMATION);
-		}
+		notify(project, message, NotificationType.INFORMATION);
 	}
 	
 	/**

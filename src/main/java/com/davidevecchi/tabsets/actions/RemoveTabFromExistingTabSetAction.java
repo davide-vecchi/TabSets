@@ -15,15 +15,14 @@ import java.util.EnumSet;
 import java.util.List;
 
 /**
- * Editor tab context menu action adding the selected tabs to the current tab set, or opening the shared dialog when
- * no current tab set exists.
+ * Editor tab context menu action removing the selected tabs from a chosen existing tab set.
  */
-public final class AddTabToCurrentSetAction extends AnAction {
+public final class RemoveTabFromExistingTabSetAction extends AnAction {
 
 	/**
 	 * Creates the action.
 	 */
-	public AddTabToCurrentSetAction() {
+	public RemoveTabFromExistingTabSetAction() {
 	
 		super();
 	}
@@ -42,7 +41,7 @@ public final class AddTabToCurrentSetAction extends AnAction {
 	}
 	
 	/**
-	 * Enables the action when the context targets at least one file.
+	 * Enables the action when at least one tab set exists and the context targets at least one file.
 	 *
 	 * @param event the action event.
 	 */
@@ -59,16 +58,17 @@ public final class AddTabToCurrentSetAction extends AnAction {
 		}
 		else {
 		
+			final TabSetsState state = TabSetsState.getInstance(project);
+			
 			final List<VirtualFile> files = TabSetService.getContextFiles(project, event.getDataContext());
 			
-			enabled = ! files.isEmpty();
+			enabled = ! state.getNames().isEmpty() && ! files.isEmpty();
 		}
 		event.getPresentation().setEnabled(enabled);
 	}
 	
 	/**
-	 * Adds the context tabs to the current tab set, or opens the shared dialog on the available add-tab operation when
-	 * no current tab set exists.
+	 * Opens the shared dialog on the Remove tab from existing tab set operation with the context tabs as target.
 	 *
 	 * @param event the action event.
 	 */
@@ -83,20 +83,9 @@ public final class AddTabToCurrentSetAction extends AnAction {
 			
 			if (! files.isEmpty()) {
 			
-				final TabSetsState state = TabSetsState.getInstance(project);
+				final TabSetsDialog dialog = new TabSetsDialog(project, Operation.REMOVE_FROM_EXISTING, files, EnumSet.of(Operation.REMOVE_FROM_EXISTING), "Remove Tab from Existing Tab Set");
 				
-				if (state.getCurrentTabSet() == null) {
-				
-					final Operation initialOperation = state.getNames().isEmpty() ? Operation.ADD_TO_NEW : Operation.ADD_TO_EXISTING;
-					
-					final TabSetsDialog dialog = new TabSetsDialog(project, initialOperation, files, EnumSet.of(Operation.ADD_TO_EXISTING, Operation.ADD_TO_NEW), "Add Tab to Current Set");
-					
-					dialog.showAndGet();
-				}
-				else {
-				
-					TabSetService.addTabsToCurrentSet(project, files);
-				}
+				dialog.showAndGet();
 			}
 		}
 	}
