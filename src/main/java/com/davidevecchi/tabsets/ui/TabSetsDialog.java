@@ -128,27 +128,27 @@ public final class TabSetsDialog extends DialogWrapper {
 	/**
 	 * Radio button selecting the Update operation.
 	 */
-	private final JRadioButton updateRadio = new JRadioButton("Update existing tab set");
+	private final JRadioButton updateRadio = new JRadioButton("Update existing set");
 	
 	/**
 	 * Radio button selecting the Load operation.
 	 */
-	private final JRadioButton loadRadio = new JRadioButton("Load tab set");
+	private final JRadioButton loadRadio = new JRadioButton("Load set");
 	
 	/**
 	 * Radio button selecting the Add-to-existing operation.
 	 */
-	private final JRadioButton addExistingRadio = new JRadioButton("Add tab to existing tab set");
+	private final JRadioButton addExistingRadio = new JRadioButton("Add tab to existing set");
 	
 	/**
 	 * Radio button selecting the Add-to-new operation.
 	 */
-	private final JRadioButton addNewRadio = new JRadioButton("Add tab to new tab set");
+	private final JRadioButton addNewRadio = new JRadioButton("Add tab to new set");
 	
 	/**
 	 * Radio button selecting the Remove-from-existing operation.
 	 */
-	private final JRadioButton removeRadio = new JRadioButton("Remove tab from existing tab set");
+	private final JRadioButton removeRadio = new JRadioButton("Remove tab from existing set");
 	
 	/**
 	 * Checkbox choosing replacing mode ({@code true}) or additive mode ({@code false}) for loading.
