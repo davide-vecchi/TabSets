@@ -10,6 +10,7 @@ import com.intellij.openapi.editor.Document;
 import com.intellij.openapi.fileEditor.FileDocumentManager;
 import com.intellij.openapi.fileEditor.FileEditorManager;
 import com.intellij.openapi.fileEditor.FileEditorOpenRequest;
+import com.intellij.openapi.fileEditor.ex.FileEditorManagerEx;
 import com.intellij.openapi.fileEditor.impl.EditorWindow;
 import com.intellij.openapi.progress.ProgressIndicator;
 import com.intellij.openapi.progress.ProgressManager;
@@ -245,15 +246,17 @@ public final class TabSetService {
 	}
 	
 	/**
-	 * Adds the given files to the tab set and notifies the user.
+	 * Adds the given files to the tab set, notifies the user and returns the target files that were actually added.
 	 *
 	 * @param project the project owning the state.<br>
 	 *
 	 * @param tabSet the tab set to add the files to.<br>
 	 *
 	 * @param files the files to add.
+	 *
+	 * @return the target files whose stored paths were added to the tab set.
 	 */
-	public static void addTabsToSet(Project project, TabSet tabSet, List<VirtualFile> files) {
+	public static List<VirtualFile> addTabsToSet(Project project, TabSet tabSet, List<VirtualFile> files) {
 	
 		final TabSetsState state = TabSetsState.getInstance(project);
 		
@@ -263,6 +266,17 @@ public final class TabSetService {
 		
 		final int addedCount = addedPaths.size();
 		
+		final List<VirtualFile> result = new ArrayList<>();
+		
+		final String basePath = getBasePath(project);
+		
+		for (VirtualFile file : files) {
+		
+			if (isStorable(file) && addedPaths.contains(toStoredPath(basePath, file.getPath())) && ! result.contains(file)) {
+			
+				result.add(file);
+			}
+		}
 		final String message;
 		
 		if (addedCount > 0) {
@@ -280,6 +294,53 @@ public final class TabSetService {
 			message = "All selected tabs are already in tab set '" + tabSet.name + "'.";
 		}
 		notify(project, message, NotificationType.INFORMATION);
+		
+		return result;
+	}
+	
+	/**
+	 * Returns the given files that can be stored in a tab set, in input order.
+	 *
+	 * @param files the files to filter.
+	 *
+	 * @return the storable files.
+	 */
+	public static List<VirtualFile> getStorableFiles(List<VirtualFile> files) {
+	
+		final List<VirtualFile> result = new ArrayList<>();
+		
+		for (VirtualFile file : files) {
+		
+			if (isStorable(file)) {
+			
+				result.add(file);
+			}
+		}
+		return result;
+	}
+	
+	/**
+	 * Closes the editor tabs of the given files using the platform close checks, preserving the IDE's normal
+	 * unsaved-changes handling.
+	 *
+	 * @param project the project owning the editors.<br>
+	 *
+	 * @param files the files whose editor tabs are closed.
+	 */
+	public static void closeEditorFiles(Project project, List<VirtualFile> files) {
+	
+		final FileEditorManagerEx manager = FileEditorManagerEx.getInstanceEx(project);
+		
+		for (VirtualFile file : files) {
+		
+			for (EditorWindow window : manager.getWindows()) {
+			
+				if (window.getComposite(file) != null) {
+				
+					manager.closeFileWithChecks(file, window);
+				}
+			}
+		}
 	}
 	
 	/**

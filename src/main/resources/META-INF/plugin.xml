@@ -11,6 +11,7 @@
             <li>Overwrite an existing tab set with the current open tabs.</li>
             <li>Load a saved tab set, restoring its files and selected file.</li>
             <li>Add or remove tabs from a set through the editor tab context menu, or add all open tabs.</li>
+            <li>Add tabs and optionally close the added editor tabs from the dialog.</li>
             <li>Choose between additive and replacing (default) load modes.</li>
         </ul>
     ]]></description>

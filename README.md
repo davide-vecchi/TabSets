@@ -9,6 +9,7 @@ IntelliJ IDEA plugin that saves, updates (overwrites) and loads named sets of op
 - Load a saved tab set, restoring its files in order and selecting the recorded active file.
 - Combined six-operation dialog in a two-column grid: Save current tabs, Update existing set, Load set, Add tab to existing set, Add tab to new set and Remove tab from existing set; the loading mode checkbox is inside the Load card. Each menu entry opens the dialog with the operations compatible with it enabled (tab-target entries: Add to existing/new; Tools Save/Update/Load: Save/Update/Load; Remove tab from existing set: Remove only), with other radios disabled, and titled after that menu entry.
 - Choose between additive and replacing (default) load modes; the choice is remembered across projects.
+- `Add and Close Tab` button beside `Add` in the two add cards: performs the add and then closes the editor tabs of the files that were actually added (for any number of target tabs, up to all open tabs), using the IDE's normal unsaved-changes handling.
 - Per-project default selection: the dialog preselects the last existing tab set chosen from its drop-down lists.
 - Editor tab context menu (`TabSets` submenu): Add Tab to Set..., Remove Tab from Set..., Add All Open Tabs to Set.... The add and remove actions act on the selected tabs when the context provides multiple files, otherwise on the right-clicked tab; the add entries open the shared dialog on the existing-set operation when at least one set is saved, otherwise on the new-set operation; every set choice is made in the shared dialog.
 - Tools > TabSets also provides Save Set..., Update Set..., Load Set..., Add Active Tab to Set... and Add All Open Tabs to Set....
@@ -22,6 +23,7 @@ IntelliJ IDEA plugin that saves, updates (overwrites) and loads named sets of op
 - `Tools > TabSets > Add Active Tab to Set...` opens the dialog to add the active tab to an existing set or to a new set.
 - `Tools > TabSets > Add All Open Tabs to Set...` opens the dialog to add all currently open tabs to an existing set or to a new set.
 - Right-click an editor tab and use `TabSets` to add it to a set (`Add Tab to Set...`), remove it from a saved set (`Remove Tab from Set...`), or add all open tabs to a set (`Add All Open Tabs to Set...`).
+- In the add cards of the dialog, `Add and Close Tab` does the same as `Add` and then closes the editor tabs of the files that were actually added.
 
 ## Build
 

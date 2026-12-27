@@ -15,7 +15,9 @@ import com.intellij.ui.components.JBTextField;
 import com.intellij.util.ui.FormBuilder;
 import org.jetbrains.annotations.NotNull;
 
+import javax.swing.Action;
 import javax.swing.ButtonGroup;
+import javax.swing.JButton;
 import javax.swing.JCheckBox;
 import javax.swing.JComponent;
 import javax.swing.JLabel;
@@ -24,6 +26,7 @@ import javax.swing.JRadioButton;
 import java.awt.BorderLayout;
 import java.awt.CardLayout;
 import java.awt.GridLayout;
+import java.awt.event.ActionEvent;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
@@ -161,6 +164,11 @@ public final class TabSetsDialog extends DialogWrapper {
 	private final JPanel cardsPanel = new JPanel(new CardLayout());
 	
 	/**
+	 * Dialog action adding the target tabs and then closing their editor tabs, shown only for the add operations.
+	 */
+	private final Action addAndCloseAction;
+	
+	/**
 	 * Creates the dialog showing the given initial operation.
 	 *
 	 * @param project {@link #project}.<br>
@@ -182,6 +190,16 @@ public final class TabSetsDialog extends DialogWrapper {
 		this.state = TabSetsState.getInstance(project);
 		
 		this.targetFiles = new ArrayList<>(targetFiles);
+		
+		this.addAndCloseAction = new DialogWrapperAction("Add and Close Tab") {
+		
+			@Override
+			protected void doAction(ActionEvent event) {
+			
+				handleAddAndClose();
+			}
+			
+		};
 		
 		final List<String> names = this.state.getNames();
 		
@@ -378,6 +396,34 @@ public final class TabSetsDialog extends DialogWrapper {
 	}
 	
 	/**
+	 * Returns whether the given operation adds tabs to a set and therefore offers the Add and Close Tab button.
+	 *
+	 * @param operation the operation to check.
+	 *
+	 * @return {@code true} for {@link Operation#ADD_TO_EXISTING} and {@link Operation#ADD_TO_NEW}, {@code false}
+	 * otherwise.
+	 */
+	public static boolean isAddOperation(Operation operation) {
+	
+		final boolean result = operation == Operation.ADD_TO_EXISTING || operation == Operation.ADD_TO_NEW;
+		
+		return result;
+	}
+	
+	/**
+	 * Creates the dialog buttons: OK, Add and Close Tab and Cancel.
+	 *
+	 * @return the dialog actions.
+	 */
+	@Override
+	protected Action[] createActions() {
+	
+		final Action[] result = {getOKAction(), this.addAndCloseAction, getCancelAction()};
+		
+		return result;
+	}
+	
+	/**
 	 * Creates the center panel with the operation radio buttons in a two-column grid and the operation-specific cards.
 	 *
 	 * @return the center panel of the dialog.
@@ -486,7 +532,7 @@ public final class TabSetsDialog extends DialogWrapper {
 		}
 		else if (selectedOperation == Operation.ADD_TO_EXISTING) {
 		
-			success = handleAddToExisting();
+			success = handleAddToExisting() != null;
 		}
 		else if (selectedOperation == Operation.REMOVE_FROM_EXISTING) {
 		
@@ -494,7 +540,7 @@ public final class TabSetsDialog extends DialogWrapper {
 		}
 		else {
 		
-			success = handleAddToNew();
+			success = handleAddToNew() != null;
 		}
 		if (success) {
 		
@@ -661,9 +707,9 @@ public final class TabSetsDialog extends DialogWrapper {
 	 * Performs the Add-to-existing operation: appends the target tabs to the selected existing tab set and keeps its
 	 * selected file.
 	 *
-	 * @return {@code true} when the tabs were processed, {@code false} when validation failed.
+	 * @return the target files actually added, or {@code null} when validation failed.
 	 */
-	private boolean handleAddToExisting() {
+	private List<VirtualFile> handleAddToExisting() {
 	
 		final String selectedName = (String) this.addExistingCombo.getSelectedItem();
 		
@@ -671,27 +717,25 @@ public final class TabSetsDialog extends DialogWrapper {
 		
 		final CaptureResult capture = TabSetService.captureFiles(this.project, this.targetFiles);
 		
-		final boolean result;
+		final List<VirtualFile> result;
 		
 		if (tabSet == null) {
 		
 			setErrorText("There are no saved tab sets to add to.");
 			
-			result = false;
+			result = null;
 		}
 		else if (capture.filePaths.isEmpty()) {
 		
 			setErrorText("Select a local file to add to the tab set.");
 			
-			result = false;
+			result = null;
 		}
 		else {
 		
-			TabSetService.addTabsToSet(this.project, tabSet, this.targetFiles);
+			result = TabSetService.addTabsToSet(this.project, tabSet, this.targetFiles);
 			
 			this.state.setLastUsedTabSetName(tabSet.name);
-			
-			result = true;
 		}
 		return result;
 	}
@@ -700,9 +744,9 @@ public final class TabSetsDialog extends DialogWrapper {
 	 * Performs the Add-to-new operation: creates a new tab set with the target tabs, rejecting a name that already
 	 * exists.
 	 *
-	 * @return {@code true} when the tab set was created, {@code false} when validation failed.
+	 * @return the target files added to the new tab set, or {@code null} when validation failed.
 	 */
-	private boolean handleAddToNew() {
+	private List<VirtualFile> handleAddToNew() {
 	
 		final String trimmedName = this.addNewNameField.getText().trim();
 		
@@ -710,25 +754,25 @@ public final class TabSetsDialog extends DialogWrapper {
 		
 		final CaptureResult capture = TabSetService.captureFiles(this.project, this.targetFiles);
 		
-		final boolean result;
+		final List<VirtualFile> result;
 		
 		if (trimmedName.isEmpty()) {
 		
 			setErrorText("Enter a name for the tab set.");
 			
-			result = false;
+			result = null;
 		}
 		else if (existing != null) {
 		
 			setErrorText("A tab set named '" + existing.name + "' already exists. Choose another name.");
 			
-			result = false;
+			result = null;
 		}
 		else if (capture.filePaths.isEmpty()) {
 		
 			setErrorText("Select a local file to add to the new tab set.");
 			
-			result = false;
+			result = null;
 		}
 		else {
 		
@@ -738,9 +782,39 @@ public final class TabSetsDialog extends DialogWrapper {
 			
 			notifyCreated(saved, capture.skippedFiles);
 			
-			result = true;
+			result = TabSetService.getStorableFiles(this.targetFiles);
 		}
 		return result;
+	}
+	
+	/**
+	 * Performs the selected add operation and, on success, closes the dialog and the editor tabs of the files that were
+	 * actually added.
+	 */
+	private void handleAddAndClose() {
+	
+		final Operation selectedOperation = getSelectedOperation();
+		
+		final List<VirtualFile> addedFiles;
+		
+		if (selectedOperation == Operation.ADD_TO_EXISTING) {
+		
+			addedFiles = handleAddToExisting();
+		}
+		else if (selectedOperation == Operation.ADD_TO_NEW) {
+		
+			addedFiles = handleAddToNew();
+		}
+		else {
+		
+			addedFiles = null;
+		}
+		if (addedFiles != null) {
+		
+			close(OK_EXIT_CODE);
+			
+			TabSetService.closeEditorFiles(this.project, addedFiles);
+		}
 	}
 	
 	/**
@@ -860,6 +934,16 @@ public final class TabSetsDialog extends DialogWrapper {
 		
 		this.closeEditorsCheckBox.setVisible(operation == Operation.LOAD);
 		
+		final boolean addAndCloseVisible = isAddOperation(operation);
+		
+		this.addAndCloseAction.setEnabled(addAndCloseVisible);
+		
+		final JButton addAndCloseButton = getButton(this.addAndCloseAction);
+		
+		if (addAndCloseButton != null) {
+		
+			addAndCloseButton.setVisible(addAndCloseVisible);
+		}
 		final String okText;
 		
 		if (operation == Operation.SAVE) {

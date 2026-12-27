@@ -325,6 +325,25 @@ public final class TabSetsStateTest {
 	}
 	
 	/**
+	 * Verifies the Add and Close Tab button is offered only for the two add operations.
+	 */
+	@Test
+	public void addAndCloseIsAvailableOnlyForAddOperations() {
+	
+		assertTrue(TabSetsDialog.isAddOperation(Operation.ADD_TO_EXISTING));
+		
+		assertTrue(TabSetsDialog.isAddOperation(Operation.ADD_TO_NEW));
+		
+		assertFalse(TabSetsDialog.isAddOperation(Operation.SAVE));
+		
+		assertFalse(TabSetsDialog.isAddOperation(Operation.UPDATE));
+		
+		assertFalse(TabSetsDialog.isAddOperation(Operation.LOAD));
+		
+		assertFalse(TabSetsDialog.isAddOperation(Operation.REMOVE_FROM_EXISTING));
+	}
+	
+	/**
 	 * Verifies that the dialog enables only available operations belonging to the entry point's allowed set.
 	 */
 	@Test

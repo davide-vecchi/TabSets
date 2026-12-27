@@ -16,4 +16,5 @@
 - Combined six-operation dialog in a two-column grid: Save, Update, Load, Add tab to existing set, Add tab to new set and Remove tab from existing set; the Load checkbox is inside the Load card.
 - Unified add entries: Add Active Tab to Set..., Add Tab to Set... and Add All Open Tabs to Set... let the user choose an existing or a new set in the dialog, opening on the existing-set operation when a saved set exists and on the new-set operation otherwise.
 - All menu entries open the dialog with their compatible operations enabled (tab-target entries: Add to existing/new; Tools Save/Update/Load: Save/Update/Load; Remove tab from existing set: Remove only), with other radios disabled, and the dialog title matches the opening menu entry.
+- `Add and Close Tab` button beside `Add` in the two add cards: adds the target tabs and then closes the editor tabs of the files actually added (for any number of target tabs, up to all open tabs), using the IDE's normal unsaved-changes handling.
 - Notifications confirm saved, created, loaded, added and removed tabs, naming the tab when a single tab changes and using singular wording for one file.
