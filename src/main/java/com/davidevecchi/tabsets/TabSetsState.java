@@ -95,8 +95,8 @@ public final class TabSetsState implements PersistentStateComponent<TabSetsState
 	}
 	
 	/**
-	 * Returns the last existing tab set chosen from a dialog drop-down, or {@code null} when none is remembered or
-	 * the remembered set no longer exists.
+	 * Returns the last used tab set (the set last updated, loaded, added to, removed from or created by adding a tab
+	 * to a new set), or {@code null} when none is remembered or the remembered set no longer exists.
 	 *
 	 * @return the display name of the last used tab set, or {@code null}.
 	 */
@@ -110,9 +110,9 @@ public final class TabSetsState implements PersistentStateComponent<TabSetsState
 	}
 	
 	/**
-	 * Remembers the tab set chosen from a dialog drop-down as the default selection.
+	 * Remembers the tab set with the given name as the last used tab set, preselected in the dialog drop-downs.
 	 *
-	 * @param name the name of the chosen tab set, or {@code null} to clear the default.
+	 * @param name the name of the tab set to remember, or {@code null} to clear the default.
 	 */
 	public void setLastUsedTabSetName(String name) {
 	
@@ -385,7 +385,7 @@ public final class TabSetsState implements PersistentStateComponent<TabSetsState
 		public List<TabSet> tabSets = new ArrayList<>();
 		
 		/**
-		 * Display name of the last tab set chosen from a dialog drop-down, or {@code null}.
+		 * Display name of the last used tab set, preselected in the dialog drop-downs, or {@code null}.
 		 */
 		public String lastUsedTabSetName = null;
 		

@@ -742,7 +742,7 @@ public final class TabSetsDialog extends DialogWrapper {
 	
 	/**
 	 * Performs the Add-to-new operation: creates a new tab set with the target tabs, rejecting a name that already
-	 * exists.
+	 * exists, and remembers the new tab set as the last used one.
 	 *
 	 * @return the target files added to the new tab set, or {@code null} when validation failed.
 	 */
@@ -779,6 +779,8 @@ public final class TabSetsDialog extends DialogWrapper {
 			final String selectedFilePath = capture.filePaths.get(0);
 			
 			final TabSet saved = this.state.putTabSet(trimmedName, capture.filePaths, selectedFilePath);
+			
+			this.state.setLastUsedTabSetName(saved.name);
 			
 			notifyCreated(saved, capture.skippedFiles);
 			

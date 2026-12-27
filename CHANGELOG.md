@@ -9,7 +9,7 @@
 - Save, update (overwrite) and load named tab sets from the Tools menu.
 - Additive and replacing (default) load modes, persisted as an application setting.
 - Project-level storage in `.idea/tabsets.xml`.
-- Per-project default selection: the dialog preselects the last existing tab set chosen from its drop-down lists.
+- Per-project default selection: the dialog preselects the last used tab set in its drop-down lists; creating a set while adding a tab to a new set also remembers it.
 - `TabSets` submenu in the editor tab context menu: Add Tab to Set..., Remove Tab from Set..., Add All Open Tabs to Set....
 - Tools > TabSets: Save Set..., Update Set..., Load Set..., Add Active Tab to Set... and Add All Open Tabs to Set....
 - Tab actions are selection-aware: they act on the context-selected tabs when the context provides multiple files, otherwise on the right-clicked tab.
