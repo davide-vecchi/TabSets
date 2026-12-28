@@ -326,6 +326,21 @@ public final class TabSetsStateTest {
 	}
 	
 	/**
+	 * Verifies the add dialog target header shows the tab name for one file and plural names for several.
+	 */
+	@Test
+	public void targetLabelShowsSingleTabNameAndPluralNames() {
+	
+		assertNull(TabSetsDialog.targetLabel(null));
+		
+		assertNull(TabSetsDialog.targetLabel(Collections.emptyList()));
+		
+		assertEquals("Tab \"File.java\"", TabSetsDialog.targetLabel(Collections.singletonList("File.java")));
+		
+		assertEquals("Tabs \"File.java\", \"Other.java\"", TabSetsDialog.targetLabel(Arrays.asList("File.java", "Other.java")));
+	}
+	
+	/**
 	 * Verifies the Add and Close Tab button is offered only for the two add operations.
 	 */
 	@Test

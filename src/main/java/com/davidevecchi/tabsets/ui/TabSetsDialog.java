@@ -23,6 +23,7 @@ import javax.swing.JComponent;
 import javax.swing.JLabel;
 import javax.swing.JPanel;
 import javax.swing.JRadioButton;
+import javax.swing.SwingUtilities;
 import java.awt.BorderLayout;
 import java.awt.CardLayout;
 import java.awt.GridLayout;
@@ -94,6 +95,12 @@ public final class TabSetsDialog extends DialogWrapper {
 	 * editor tab entries, all open tabs for the Add All Open Tabs entry.
 	 */
 	private final List<VirtualFile> targetFiles;
+	
+	/**
+	 * Header text naming the target tabs shown above the operations in an add dialog, or {@code null} for dialogs that
+	 * do not add target tabs.
+	 */
+	private final String targetLabelText;
 	
 	/**
 	 * Display name of the tab set the Remove tab from set operation removes the target tabs from, or {@code null} when
@@ -316,9 +323,9 @@ public final class TabSetsDialog extends DialogWrapper {
 		
 		this.loadRadio.addActionListener(event -> showCard(Operation.LOAD));
 		
-		this.addExistingRadio.addActionListener(event -> showCard(Operation.ADD_TO_EXISTING));
+		this.addExistingRadio.addActionListener(event -> showAddCard(Operation.ADD_TO_EXISTING, this.addExistingCombo));
 		
-		this.addNewRadio.addActionListener(event -> showCard(Operation.ADD_TO_NEW));
+		this.addNewRadio.addActionListener(event -> showAddCard(Operation.ADD_TO_NEW, this.addNewNameField));
 		
 		this.removeRadio.addActionListener(event -> showCard(Operation.REMOVE_FROM_EXISTING));
 		
@@ -327,6 +334,8 @@ public final class TabSetsDialog extends DialogWrapper {
 		final boolean hasTargetFiles = ! this.targetFiles.isEmpty();
 		
 		final Operation resolvedOperation = resolveInitialOperation(initialOperation, hasTabSets, hasTargetFiles);
+		
+		this.targetLabelText = isAddOperation(resolvedOperation) ? buildTargetLabel(this.targetFiles) : null;
 		
 		this.saveRadio.setEnabled(isOperationEnabled(Operation.SAVE, allowedOperations, hasTabSets, hasTargetFiles));
 		
@@ -457,6 +466,61 @@ public final class TabSetsDialog extends DialogWrapper {
 	}
 	
 	/**
+	 * Returns the header text naming the given target files of an add dialog.
+	 *
+	 * @param files the target files.
+	 *
+	 * @return {@code Tab "File.java"} for one target, {@code Tabs "File.java", "Other.java"} for several, or
+	 *         {@code null} when no file is available.
+	 */
+	public static String buildTargetLabel(List<VirtualFile> files) {
+	
+		final List<String> names = new ArrayList<>();
+		
+		for (VirtualFile file : files) {
+		
+			if (file != null) {
+			
+				names.add(file.getName());
+			}
+		}
+		final String result = targetLabel(names);
+		
+		return result;
+	}
+	
+	/**
+	 * Returns the header text naming the target tabs from their file names.
+	 *
+	 * @param fileNames the target file names.
+	 *
+	 * @return {@code Tab "File.java"} for one name, {@code Tabs "File.java", "Other.java"} for several, or {@code null}
+	 *         when the list is null or empty.
+	 */
+	public static String targetLabel(List<String> fileNames) {
+	
+		final String result;
+		
+		if (fileNames == null || fileNames.isEmpty()) {
+		
+			result = null;
+		}
+		else {
+		
+			final List<String> quotedNames = new ArrayList<>();
+			
+			for (String name : fileNames) {
+			
+				quotedNames.add("\"" + name + "\"");
+			}
+			final String prefix = fileNames.size() == 1 ? "Tab " : "Tabs ";
+			
+			result = prefix + String.join(", ", quotedNames);
+		}
+		return result;
+	}
+	
+	/**
 	 * Returns whether the given operation adds tabs to a set and therefore offers the Add and Close Tab button.
 	 *
 	 * @param operation the operation to check.
@@ -571,7 +635,13 @@ public final class TabSetsDialog extends DialogWrapper {
 		
 		operationPanel.add(this.removeRadio);
 		
-		final JComponent result = FormBuilder.createFormBuilder()
+		final FormBuilder formBuilder = FormBuilder.createFormBuilder();
+		
+		if (this.targetLabelText != null) {
+		
+			formBuilder.addComponent(new JLabel(this.targetLabelText));
+		}
+		final JComponent result = formBuilder
 			.addLabeledComponent("Operation:", operationPanel)
 			.addComponent(this.cardsPanel, 8)
 			.getPanel();
@@ -1030,6 +1100,20 @@ public final class TabSetsDialog extends DialogWrapper {
 		
 			this.removeRadio.setSelected(true);
 		}
+	}
+	
+	/**
+	 * Shows the card of the given add operation and moves the focus to its input control once the card is visible.
+	 *
+	 * @param operation the add operation whose card is shown.<br>
+	 *
+	 * @param focusComponent the text field or drop-down receiving the focus.
+	 */
+	private void showAddCard(Operation operation, JComponent focusComponent) {
+	
+		showCard(operation);
+		
+		SwingUtilities.invokeLater(() -> focusComponent.requestFocusInWindow());
 	}
 	
 	/**
