@@ -46,19 +46,6 @@ public abstract class AbstractTabSetAction extends AnAction {
 	private final Set<Operation> allowedOperations;
 	
 	/**
-	 * Creates the action, enabled whenever a project is available and opening the dialog with the whole-set operations
-	 * allowed.
-	 *
-	 * @param operation {@link #operation}.<br>
-	 *
-	 * @param dialogTitle {@link #dialogTitle}.
-	 */
-	protected AbstractTabSetAction(Operation operation, String dialogTitle) {
-	
-		this(operation, dialogTitle, false, false, EnumSet.of(Operation.SAVE, Operation.UPDATE, Operation.LOAD));
-	}
-	
-	/**
 	 * Creates the action, optionally requiring an active file and saved tab sets and allowing the given operations in
 	 * the dialog.
 	 *

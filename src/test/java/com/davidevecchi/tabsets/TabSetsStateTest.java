@@ -356,6 +356,10 @@ public final class TabSetsStateTest {
 		
 		final Set<Operation> saveOnly = EnumSet.of(Operation.SAVE);
 		
+		final Set<Operation> updateOnly = EnumSet.of(Operation.UPDATE);
+		
+		final Set<Operation> loadOnly = EnumSet.of(Operation.LOAD);
+		
 		final Set<Operation> removeOnly = EnumSet.of(Operation.REMOVE_FROM_EXISTING);
 		
 		assertTrue(TabSetsDialog.isOperationEnabled(Operation.ADD_TO_NEW, tabTarget, true, true));
@@ -385,6 +389,18 @@ public final class TabSetsStateTest {
 		assertFalse(TabSetsDialog.isOperationEnabled(Operation.UPDATE, saveOnly, true, true));
 		
 		assertFalse(TabSetsDialog.isOperationEnabled(Operation.ADD_TO_NEW, saveOnly, true, true));
+		
+		assertTrue(TabSetsDialog.isOperationEnabled(Operation.UPDATE, updateOnly, true, true));
+		
+		assertFalse(TabSetsDialog.isOperationEnabled(Operation.SAVE, updateOnly, true, true));
+		
+		assertFalse(TabSetsDialog.isOperationEnabled(Operation.LOAD, updateOnly, true, true));
+		
+		assertTrue(TabSetsDialog.isOperationEnabled(Operation.LOAD, loadOnly, true, true));
+		
+		assertFalse(TabSetsDialog.isOperationEnabled(Operation.SAVE, loadOnly, true, true));
+		
+		assertFalse(TabSetsDialog.isOperationEnabled(Operation.UPDATE, loadOnly, true, true));
 		
 		assertTrue(TabSetsDialog.isOperationEnabled(Operation.REMOVE_FROM_EXISTING, removeOnly, true, true));
 		
