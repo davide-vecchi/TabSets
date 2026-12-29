@@ -1,5 +1,6 @@
 package com.davidevecchi.tabsets;
 
+import com.intellij.ide.ui.UISettings;
 import com.intellij.notification.NotificationGroupManager;
 import com.intellij.notification.NotificationType;
 import com.intellij.openapi.actionSystem.CommonDataKeys;
@@ -8,6 +9,7 @@ import com.intellij.openapi.application.ApplicationManager;
 import com.intellij.openapi.application.ReadAction;
 import com.intellij.openapi.editor.Document;
 import com.intellij.openapi.fileEditor.FileDocumentManager;
+import com.intellij.openapi.fileEditor.FileEditorComposite;
 import com.intellij.openapi.fileEditor.FileEditorManager;
 import com.intellij.openapi.fileEditor.FileEditorOpenRequest;
 import com.intellij.openapi.fileEditor.ex.FileEditorManagerEx;
@@ -28,6 +30,7 @@ import java.io.File;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
+import java.util.concurrent.CompletableFuture;
 
 /**
  * Captures the open files, restores saved tab sets and refreshes the editor tab tooltips listing the containing sets;
@@ -974,9 +977,7 @@ public final class TabSetService {
 				}
 				final String resolvedSelectedPath = resolveStoredPath(basePath, selectedStoredPath);
 				
-				final FileEditorOpenRequest backgroundRequest = FileEditorOpenRequest.defaults().withSelectAsCurrent(false).withRequestFocus(false).withUsePreviewTab(false);
-				
-				final FileEditorOpenRequest selectedRequest = FileEditorOpenRequest.defaults().withSelectAsCurrent(true).withRequestFocus(true).withUsePreviewTab(false);
+				final List<VirtualFile> validFiles = new ArrayList<>();
 				
 				VirtualFile selectedFile = null;
 				
@@ -984,7 +985,7 @@ public final class TabSetService {
 				
 					if (file.isValid()) {
 					
-						manager.requestOpenFile(file, backgroundRequest);
+						validFiles.add(file);
 						
 						if (selectedFile == null && resolvedSelectedPath != null && resolvedSelectedPath.equalsIgnoreCase(file.getPath())) {
 						
@@ -992,25 +993,144 @@ public final class TabSetService {
 						}
 					}
 				}
-				if (selectedFile != null) {
+				final VirtualFile restoredSelectedFile = selectedFile;
 				
-					manager.requestOpenFile(selectedFile, selectedRequest);
-				}
-				final String message;
+				final int fileCount = resolvedFiles.size();
 				
-				if (skippedFiles > 0) {
+				if (UISettings.getInstance().getOpenTabsAtTheEnd()) {
 				
-					final String skippedText = skippedFiles == 1 ? " missing or non-local file" : " missing or non-local files";
+					final FileEditorOpenRequest backgroundRequest = FileEditorOpenRequest.defaults().withSelectAsCurrent(false).withRequestFocus(false).withUsePreviewTab(false);
 					
-					message = "Opened tab set '" + tabSetName + "' (" + fileCountText(resolvedFiles.size()) + "); skipped " + skippedFiles + skippedText + ".";
+					for (VirtualFile file : validFiles) {
+					
+						manager.requestOpenFile(file, backgroundRequest);
+					}
+					selectRestoredFileAndNotify(project, restoredSelectedFile, tabSetName, fileCount, skippedFiles);
 				}
 				else {
 				
-					message = "Opened tab set '" + tabSetName + "' (" + fileCountText(resolvedFiles.size()) + ").";
+					openFilesSequentially(project, validFiles, 0, restoredSelectedFile, tabSetName, fileCount, skippedFiles);
 				}
-				notify(project, message, NotificationType.INFORMATION);
 			}
 		}
+	}
+	
+	/**
+	 * Opens the restored files one at a time in stored order when the IDE does not append new tabs at the end, selecting
+	 * the last editor tab before each open so the next tab is appended in order, then selects the stored selected file.
+	 *
+	 * @param project the project in which the files are opened.<br>
+	 *
+	 * @param files the valid resolved files to open, in stored order.<br>
+	 *
+	 * @param index the index of the next file to open.<br>
+	 *
+	 * @param selectedFile the stored selected file to select after opening, may be {@code null}.<br>
+	 *
+	 * @param tabSetName the tab set display name used by the notification.<br>
+	 *
+	 * @param fileCount the number of resolved files reported by the notification.<br>
+	 *
+	 * @param skippedFiles the number of stored paths that could not be resolved.
+	 */
+	private static void openFilesSequentially(Project project, List<VirtualFile> files, int index, VirtualFile selectedFile, String tabSetName, int fileCount, int skippedFiles) {
+	
+		if (! project.isDisposed()) {
+		
+			if (index >= files.size()) {
+			
+				selectRestoredFileAndNotify(project, selectedFile, tabSetName, fileCount, skippedFiles);
+			}
+			else {
+			
+				selectLastEditorTab(project);
+				
+				final FileEditorManager manager = FileEditorManager.getInstance(project);
+				
+				final FileEditorOpenRequest backgroundRequest = FileEditorOpenRequest.defaults().withSelectAsCurrent(false).withRequestFocus(false).withUsePreviewTab(false);
+				
+				final CompletableFuture<FileEditorComposite> future = manager.requestOpenFile(files.get(index), backgroundRequest);
+				
+				future.whenComplete((composite, error) -> scheduleNextRestoredFile(project, files, index + 1, selectedFile, tabSetName, fileCount, skippedFiles));
+			}
+		}
+	}
+	
+	/**
+	 * Schedules the opening of the next restored file on the EDT after the previous open request completed.
+	 *
+	 * @param project the project in which the files are opened.<br>
+	 *
+	 * @param files the valid resolved files to open, in stored order.<br>
+	 *
+	 * @param nextIndex the index of the next file to open.<br>
+	 *
+	 * @param selectedFile the stored selected file to select after opening, may be {@code null}.<br>
+	 *
+	 * @param tabSetName the tab set display name used by the notification.<br>
+	 *
+	 * @param fileCount the number of resolved files reported by the notification.<br>
+	 *
+	 * @param skippedFiles the number of stored paths that could not be resolved.
+	 */
+	private static void scheduleNextRestoredFile(Project project, List<VirtualFile> files, int nextIndex, VirtualFile selectedFile, String tabSetName, int fileCount, int skippedFiles) {
+	
+		ApplicationManager.getApplication().invokeLater(() -> openFilesSequentially(project, files, nextIndex, selectedFile, tabSetName, fileCount, skippedFiles));
+	}
+	
+	/**
+	 * Selects the last editor tab of the current editor window, so the next opened file is appended after it.
+	 *
+	 * @param project the project whose current editor window is used.
+	 */
+	private static void selectLastEditorTab(Project project) {
+	
+		final FileEditorManagerEx manager = FileEditorManagerEx.getInstanceEx(project);
+		
+		final EditorWindow window = manager.getCurrentWindow();
+		
+		if (window != null && window.getTabCount() > 0) {
+		
+			window.getTabbedPane().setSelectedIndex(window.getTabCount() - 1);
+		}
+	}
+	
+	/**
+	 * Selects the stored selected file of the restored tab set and notifies the user that the tab set was opened.
+	 *
+	 * @param project the project in which the tab set was opened.<br>
+	 *
+	 * @param selectedFile the stored selected file to select, may be {@code null}.<br>
+	 *
+	 * @param tabSetName the tab set display name.<br>
+	 *
+	 * @param fileCount the number of resolved files.<br>
+	 *
+	 * @param skippedFiles the number of stored paths that could not be resolved.
+	 */
+	private static void selectRestoredFileAndNotify(Project project, VirtualFile selectedFile, String tabSetName, int fileCount, int skippedFiles) {
+	
+		if (selectedFile != null) {
+		
+			final FileEditorManager manager = FileEditorManager.getInstance(project);
+			
+			final FileEditorOpenRequest selectedRequest = FileEditorOpenRequest.defaults().withSelectAsCurrent(true).withRequestFocus(true).withUsePreviewTab(false);
+			
+			manager.requestOpenFile(selectedFile, selectedRequest);
+		}
+		final String message;
+		
+		if (skippedFiles > 0) {
+		
+			final String skippedText = skippedFiles == 1 ? " missing or non-local file" : " missing or non-local files";
+			
+			message = "Opened tab set '" + tabSetName + "' (" + fileCountText(fileCount) + "); skipped " + skippedFiles + skippedText + ".";
+		}
+		else {
+		
+			message = "Opened tab set '" + tabSetName + "' (" + fileCountText(fileCount) + ").";
+		}
+		notify(project, message, NotificationType.INFORMATION);
 	}
 	
 	/**
