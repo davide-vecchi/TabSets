@@ -997,27 +997,16 @@ public final class TabSetService {
 				
 				final int fileCount = resolvedFiles.size();
 				
-				if (UISettings.getInstance().getOpenTabsAtTheEnd()) {
-				
-					final FileEditorOpenRequest backgroundRequest = FileEditorOpenRequest.defaults().withSelectAsCurrent(false).withRequestFocus(false).withUsePreviewTab(false);
-					
-					for (VirtualFile file : validFiles) {
-					
-						manager.requestOpenFile(file, backgroundRequest);
-					}
-					selectRestoredFileAndNotify(project, restoredSelectedFile, tabSetName, fileCount, skippedFiles);
-				}
-				else {
-				
-					openFilesSequentially(project, validFiles, 0, restoredSelectedFile, tabSetName, fileCount, skippedFiles);
-				}
+				openFilesSequentially(project, validFiles, 0, restoredSelectedFile, tabSetName, fileCount, skippedFiles);
 			}
 		}
 	}
 	
 	/**
-	 * Opens the restored files one at a time in stored order when the IDE does not append new tabs at the end, selecting
-	 * the last editor tab before each open so the next tab is appended in order, then selects the stored selected file.
+	 * Opens the restored files one at a time in stored order, awaiting each open request before the next one so the
+	 * platform inserts the tabs in that order regardless of asynchronous editor loading; when the IDE does not append
+	 * new tabs at the end, selects the last editor tab before each open so the next tab is appended in order; then
+	 * selects the stored selected file and notifies the user.
 	 *
 	 * @param project the project in which the files are opened.<br>
 	 *
@@ -1043,8 +1032,10 @@ public final class TabSetService {
 			}
 			else {
 			
-				selectLastEditorTab(project);
+				if (! UISettings.getInstance().getOpenTabsAtTheEnd()) {
 				
+					selectLastEditorTab(project);
+				}
 				final FileEditorManager manager = FileEditorManager.getInstance(project);
 				
 				final FileEditorOpenRequest backgroundRequest = FileEditorOpenRequest.defaults().withSelectAsCurrent(false).withRequestFocus(false).withUsePreviewTab(false);
