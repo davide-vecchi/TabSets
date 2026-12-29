@@ -49,6 +49,7 @@ import java.awt.event.MouseEvent;
 import java.io.IOException;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Collections;
 import java.util.List;
 import java.util.StringTokenizer;
 
@@ -1068,7 +1069,8 @@ public final class TabSetsConfigurable implements Configurable {
 	}
 	
 	/**
-	 * Removes the selected tabs from the selected tab set in the working copy.
+	 * Removes the selected tabs from the selected tab set in the working copy and selects the tab that followed the
+	 * last removed one, or the tab before the first removed one when none followed it.
 	 */
 	private void removeSelectedTabs() {
 	
@@ -1078,10 +1080,65 @@ public final class TabSetsConfigurable implements Configurable {
 		
 		if (selectedSet != null && this.draft != null && ! selectedPaths.isEmpty()) {
 		
+			final String pathToSelect = getPathToSelectAfterRemoval(selectedSet, this.tabsList.getSelectedIndices(), selectedPaths);
+			
 			this.draft.removeFilePaths(selectedSet, selectedPaths);
 			
-			refreshTabsModel(null);
+			refreshTabsModel(pathToSelect == null ? null : Collections.singletonList(pathToSelect));
 		}
+	}
+	
+	/**
+	 * Returns the stored path to select after removing the given tabs: the tab that followed the last removed one, or
+	 * the tab immediately before the first removed one when none followed it, or the first surviving tab as a fallback.
+	 *
+	 * @param tabSet the tab set before the removal.<br>
+	 *
+	 * @param selectedIndices the selected tab indices before the removal, ascending.<br>
+	 *
+	 * @param removedPaths the stored paths being removed.
+	 *
+	 * @return the stored path to select after removal, or {@code null} when nothing remains.
+	 */
+	private static String getPathToSelectAfterRemoval(TabSet tabSet, int[] selectedIndices, List<String> removedPaths) {
+	
+		final String result;
+		
+		if (tabSet == null || tabSet.filePaths == null || selectedIndices.length == 0 || tabSet.filePaths.isEmpty()) {
+		
+			result = null;
+		}
+		else {
+		
+			final int lastSelected = selectedIndices[selectedIndices.length - 1];
+			
+			final int firstSelected = selectedIndices[0];
+			
+			if (lastSelected + 1 < tabSet.filePaths.size()) {
+			
+				result = tabSet.filePaths.get(lastSelected + 1);
+			}
+			else if (firstSelected - 1 >= 0) {
+			
+				result = tabSet.filePaths.get(firstSelected - 1);
+			}
+			else {
+			
+				String surviving = null;
+				
+				for (String path : tabSet.filePaths) {
+				
+					if (! containsPathIgnoreCase(removedPaths, path)) {
+					
+						surviving = path;
+						
+						break;
+					}
+				}
+				result = surviving;
+			}
+		}
+		return result;
 	}
 	
 	/**
