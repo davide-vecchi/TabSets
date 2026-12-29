@@ -40,26 +40,25 @@ public final class RemoveTabFromSetAction extends AnAction {
 	}
 	
 	/**
-	 * Returns the menu text of the removal entry for the given tab set name.
+	 * Returns the submenu entry text for the given tab set name: only the set display name, without quotes.
 	 *
 	 * @param tabSetName the display name of the tab set, or {@code null} for the disabled placeholder.
 	 *
-	 * @return {@code "Remove Tab from Set '<name>'..."}, or {@code "Remove Tab from Set..."} when the name is
-	 *         {@code null}.
+	 * @return the set display name, or {@code "Remove Tab from Set..."} when the name is {@code null}.
 	 */
 	public static String actionText(String tabSetName) {
 	
-		final String result = tabSetName == null ? "Remove Tab from Set..." : "Remove Tab from Set '" + tabSetName + "'...";
+		final String result = tabSetName == null ? "Remove Tab from Set..." : tabSetName;
 		
 		return result;
 	}
 	
 	/**
-	 * Returns the dialog title matching the menu text of the removal entry for the given tab set name.
+	 * Returns the dialog title for removing tabs from the given tab set.
 	 *
 	 * @param tabSetName the display name of the tab set.
 	 *
-	 * @return {@code "Remove Tab from Set '<name>'"}, without the trailing ellipsis.
+	 * @return {@code "Remove Tab from Set '<name>'"}, without a trailing ellipsis.
 	 */
 	public static String dialogTitle(String tabSetName) {
 	

@@ -624,7 +624,7 @@ public final class TabSetsStateTest {
 	@Test
 	public void removeActionTextAndDialogTitleNameTheTargetSet() {
 	
-		assertEquals("Remove Tab from Set 'Work'...", RemoveTabFromSetAction.actionText("Work"));
+		assertEquals("Work", RemoveTabFromSetAction.actionText("Work"));
 		
 		assertEquals("Remove Tab from Set 'Work'", RemoveTabFromSetAction.dialogTitle("Work"));
 		
