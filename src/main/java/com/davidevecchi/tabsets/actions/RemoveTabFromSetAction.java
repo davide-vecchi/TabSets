@@ -16,31 +16,52 @@ import java.util.EnumSet;
 import java.util.List;
 
 /**
- * Editor tab context submenu entry removing the context tabs from one named tab set. Membership is many-to-many: the
- * tabs are removed only from this tab set and stay in every other tab set containing them.
+ * Submenu entry removing tabs from one named tab set: the context tabs in the editor tab submenu, or the active tab
+ * only in the Tools menu submenu. Membership is many-to-many: the tabs are removed only from this tab set and stay in
+ * every other tab set containing them.
  */
 public final class RemoveTabFromSetAction extends AnAction {
 
 	/**
-	 * Display name of the tab set the context tabs are removed from, or {@code null} for the disabled placeholder entry
-	 * shown when no saved tab set contains the context tabs.
+	 * Display name of the tab set the tabs are removed from, or {@code null} for the disabled placeholder entry shown
+	 * when no saved tab set contains the targets.
 	 */
 	private final String tabSetName;
 	
 	/**
-	 * Creates the action targeting the given tab set, or the disabled placeholder when the name is {@code null}.
+	 * Whether the entry targets the active tab only (Tools menu) instead of the editor tab context tabs.
+	 */
+	private final boolean activeTabOnly;
+	
+	/**
+	 * Creates the action targeting the given tab set with the editor tab context tabs, or the disabled placeholder when
+	 * the name is {@code null}.
 	 *
 	 * @param tabSetName {@link #tabSetName}.
 	 */
 	public RemoveTabFromSetAction(String tabSetName) {
 	
-		super();
-		
-		this.tabSetName = tabSetName;
+		this(tabSetName, false);
 	}
 	
 	/**
-	 * Returns the submenu entry text for the given tab set name: only the set display name, without quotes.
+	 * Creates the action targeting the given tab set, or the disabled placeholder when the name is {@code null}.
+	 *
+	 * @param tabSetName {@link #tabSetName}.<br>
+	 *
+	 * @param activeTabOnly {@link #activeTabOnly}.
+	 */
+	public RemoveTabFromSetAction(String tabSetName, boolean activeTabOnly) {
+	
+		super();
+		
+		this.tabSetName = tabSetName;
+		
+		this.activeTabOnly = activeTabOnly;
+	}
+	
+	/**
+	 * Returns the editor tab submenu entry text for the given tab set name: only the set display name, without quotes.
 	 *
 	 * @param tabSetName the display name of the tab set, or {@code null} for the disabled placeholder.
 	 *
@@ -48,8 +69,38 @@ public final class RemoveTabFromSetAction extends AnAction {
 	 */
 	public static String actionText(String tabSetName) {
 	
-		final String result = tabSetName == null ? "Remove Tab from Set..." : tabSetName;
+		final String result = actionText(tabSetName, false);
 		
+		return result;
+	}
+	
+	/**
+	 * Returns the submenu entry text for the given tab set name: only the set display name, without quotes.
+	 *
+	 * @param tabSetName the display name of the tab set, or {@code null} for the disabled placeholder.<br>
+	 *
+	 * @param activeTabOnly whether the entry belongs to the active-tab Tools submenu, which uses the
+	 * {@code "Remove Active Tab from Set..."} placeholder.
+	 *
+	 * @return the set display name, or {@code "Remove Tab from Set..."} when the name is {@code null} and
+	 * {@code activeTabOnly} is {@code false}, or {@code "Remove Active Tab from Set..."} when it is {@code true}.
+	 */
+	public static String actionText(String tabSetName, boolean activeTabOnly) {
+	
+		final String result;
+		
+		if (tabSetName != null) {
+		
+			result = tabSetName;
+		}
+		else if (activeTabOnly) {
+		
+			result = "Remove Active Tab from Set...";
+		}
+		else {
+		
+			result = "Remove Tab from Set...";
+		}
 		return result;
 	}
 	
@@ -81,8 +132,32 @@ public final class RemoveTabFromSetAction extends AnAction {
 	}
 	
 	/**
+	 * Returns the files targeted by this entry: the active tab only in active-tab mode, otherwise the context tabs.
+	 *
+	 * @param project the project in which the action runs.<br>
+	 *
+	 * @param event the action event.
+	 *
+	 * @return the targeted files, possibly empty.
+	 */
+	private List<VirtualFile> getTargetFiles(Project project, AnActionEvent event) {
+	
+		final List<VirtualFile> result;
+		
+		if (this.activeTabOnly) {
+		
+			result = TabSetService.getActiveFiles(project);
+		}
+		else {
+		
+			result = TabSetService.getContextFiles(project, event.getDataContext());
+		}
+		return result;
+	}
+	
+	/**
 	 * Sets the entry text for its target tab set and enables the entry only when the target set still exists and the
-	 * context targets at least one file.
+	 * targeted files are not empty.
 	 *
 	 * @param event the action event.
 	 */
@@ -91,7 +166,7 @@ public final class RemoveTabFromSetAction extends AnAction {
 	
 		final Project project = event.getProject();
 		
-		event.getPresentation().setText(actionText(this.tabSetName));
+		event.getPresentation().setText(actionText(this.tabSetName, this.activeTabOnly));
 		
 		final boolean enabled;
 		
@@ -101,7 +176,7 @@ public final class RemoveTabFromSetAction extends AnAction {
 		}
 		else {
 		
-			final List<VirtualFile> files = TabSetService.getContextFiles(project, event.getDataContext());
+			final List<VirtualFile> files = getTargetFiles(project, event);
 			
 			enabled = ! files.isEmpty() && TabSetsState.getInstance(project).findByName(this.tabSetName) != null;
 		}
@@ -109,8 +184,9 @@ public final class RemoveTabFromSetAction extends AnAction {
 	}
 	
 	/**
-	 * Opens the shared dialog on the Remove tab from set operation with the context tabs as target and the dialog fixed
-	 * to this entry's tab set, so only the chosen set is affected and other memberships stay intact.
+	 * Opens the shared dialog on the Remove tab from set operation with the targeted tabs (context tabs or active tab)
+	 * as target and the dialog fixed to this entry's tab set, so only the chosen set is affected and other memberships
+	 * stay intact.
 	 *
 	 * @param event the action event.
 	 */
@@ -123,7 +199,7 @@ public final class RemoveTabFromSetAction extends AnAction {
 		
 			final TabSet tabSet = TabSetsState.getInstance(project).findByName(this.tabSetName);
 			
-			final List<VirtualFile> files = TabSetService.getContextFiles(project, event.getDataContext());
+			final List<VirtualFile> files = getTargetFiles(project, event);
 			
 			if (tabSet != null && ! files.isEmpty()) {
 			

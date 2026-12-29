@@ -67,20 +67,39 @@ public final class RemoveTabFromSetGroup extends ActionGroup {
 			
 			final List<TabSet> containingSets = TabSetService.findContainingTabSets(project, files);
 			
-			if (containingSets.isEmpty()) {
+			result = buildRemovalEntries(containingSets, false);
+		}
+		return result;
+	}
+	
+	/**
+	 * Builds the removal submenu entries: one entry per containing tab set in insertion order, or a disabled
+	 * placeholder entry when none contains the targets.
+	 *
+	 * @param containingSets the saved tab sets containing the targets, in insertion order.<br>
+	 *
+	 * @param activeTabOnly whether the entries target the active tab only (Tools menu) instead of the editor tab
+	 * context tabs.
+	 *
+	 * @return the dynamic submenu children.
+	 */
+	static AnAction @NotNull [] buildRemovalEntries(List<TabSet> containingSets, boolean activeTabOnly) {
+	
+		final AnAction[] result;
+		
+		if (containingSets.isEmpty()) {
+		
+			result = new AnAction[]{new RemoveTabFromSetAction(null, activeTabOnly)};
+		}
+		else {
+		
+			final List<AnAction> actions = new ArrayList<>();
 			
-				result = new AnAction[]{new RemoveTabFromSetAction(null)};
-			}
-			else {
+			for (TabSet tabSet : containingSets) {
 			
-				final List<AnAction> actions = new ArrayList<>();
-				
-				for (TabSet tabSet : containingSets) {
-				
-					actions.add(new RemoveTabFromSetAction(tabSet.name));
-				}
-				result = actions.toArray(new AnAction[0]);
+				actions.add(new RemoveTabFromSetAction(tabSet.name, activeTabOnly));
 			}
+			result = actions.toArray(new AnAction[0]);
 		}
 		return result;
 	}

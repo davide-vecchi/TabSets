@@ -619,7 +619,8 @@ public final class TabSetsStateTest {
 	}
 	
 	/**
-	 * Verifies the per-set removal entry text and dialog title, and the disabled placeholder text.
+	 * Verifies the per-set removal entry text (editor tab and active-tab Tools variants) and dialog title, and the
+	 * disabled placeholder texts.
 	 */
 	@Test
 	public void removeActionTextAndDialogTitleNameTheTargetSet() {
@@ -629,6 +630,12 @@ public final class TabSetsStateTest {
 		assertEquals("Remove Tab from Set 'Work'", RemoveTabFromSetAction.dialogTitle("Work"));
 		
 		assertEquals("Remove Tab from Set...", RemoveTabFromSetAction.actionText(null));
+		
+		assertEquals("Work", RemoveTabFromSetAction.actionText("Work", true));
+		
+		assertEquals("Remove Active Tab from Set...", RemoveTabFromSetAction.actionText(null, true));
+		
+		assertEquals("Remove Tab from Set...", RemoveTabFromSetAction.actionText(null, false));
 	}
 	
 	/**
