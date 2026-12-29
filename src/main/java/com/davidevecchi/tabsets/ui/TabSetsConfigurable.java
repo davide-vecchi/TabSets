@@ -35,6 +35,7 @@ import javax.swing.event.DocumentEvent;
 import javax.swing.event.DocumentListener;
 import java.awt.BorderLayout;
 import java.awt.Component;
+import java.awt.FlowLayout;
 import java.awt.GraphicsEnvironment;
 import java.awt.GridLayout;
 import java.awt.Rectangle;
@@ -633,7 +634,7 @@ public final class TabSetsConfigurable implements Configurable {
 		
 		membershipPanel.add(this.captionPreviewLabel);
 		
-		final JPanel openingPanel = new JPanel(new GridLayout(1, 2, 8, 0));
+		final JPanel openingPanel = new JPanel(new FlowLayout(FlowLayout.LEFT, 12, 4));
 		
 		openingPanel.setBorder(createSectionBorder("Opening a set"));
 		
@@ -651,11 +652,15 @@ public final class TabSetsConfigurable implements Configurable {
 		
 		openingPanel.add(this.additiveModeRadio);
 		
-		final JPanel settingsPanel = new JPanel(new GridLayout(2, 1, 0, 8));
+		final JPanel openingRow = new JPanel(new BorderLayout());
 		
-		settingsPanel.add(membershipPanel);
+		openingRow.add(openingPanel, BorderLayout.WEST);
 		
-		settingsPanel.add(openingPanel);
+		final JPanel settingsPanel = new JPanel(new BorderLayout(0, 8));
+		
+		settingsPanel.add(membershipPanel, BorderLayout.NORTH);
+		
+		settingsPanel.add(openingRow, BorderLayout.CENTER);
 		
 		this.rootPanel = new JPanel(new BorderLayout(0, 12));
 		
