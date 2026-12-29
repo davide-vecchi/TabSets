@@ -1,5 +1,6 @@
 package com.davidevecchi.tabsets;
 
+import com.davidevecchi.tabsets.TabSetsSettings.MembershipDisplay;
 import com.davidevecchi.tabsets.actions.RemoveTabFromSetAction;
 import com.davidevecchi.tabsets.ui.TabSetsDialog;
 import com.davidevecchi.tabsets.ui.TabSetsDialog.Operation;
@@ -7,6 +8,7 @@ import com.intellij.util.xmlb.XmlSerializer;
 import org.jdom.Element;
 import org.junit.Test;
 
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.EnumSet;
@@ -655,6 +657,351 @@ public final class TabSetsStateTest {
 		assertFalse(TabSetsDialog.isRemoveOperation(Operation.ADD_TO_EXISTING));
 		
 		assertFalse(TabSetsDialog.isRemoveOperation(Operation.ADD_TO_NEW));
+	}
+	
+	/**
+	 * Verifies that applying tab sets deep-copies the sets and validates or clears the last-used name.
+	 */
+	@Test
+	public void applyTabSetsDeepCopiesAndValidatesLastUsed() {
+	
+		final TabSetsState state = new TabSetsState();
+		
+		final TabSet draftSet = new TabSet();
+		
+		draftSet.name = "Work";
+		
+		draftSet.filePaths = new ArrayList<>(Arrays.asList("src/A.java", "src/B.java"));
+		
+		draftSet.selectedFilePath = "src/B.java";
+		
+		state.applyTabSets(Collections.singletonList(draftSet), "work");
+		
+		assertEquals("Work", state.getLastUsedTabSetName());
+		
+		final TabSet stored = state.findByName("Work");
+		
+		assertNotNull(stored);
+		
+		assertEquals(Arrays.asList("src/A.java", "src/B.java"), stored.filePaths);
+		
+		assertEquals("src/B.java", stored.selectedFilePath);
+		
+		draftSet.name = "Changed";
+		
+		draftSet.filePaths.add("src/C.java");
+		
+		assertEquals("Work", stored.name);
+		
+		assertEquals(Arrays.asList("src/A.java", "src/B.java"), stored.filePaths);
+		
+		state.applyTabSets(Collections.singletonList(draftSet), "missing");
+		
+		assertNull(state.getLastUsedTabSetName());
+	}
+	
+	/**
+	 * Verifies that a draft copies sets independently, validates renames case-insensitively and updates last-used.
+	 */
+	@Test
+	public void draftCopyIsIndependentAndRenameUpdatesLastUsed() {
+	
+		final TabSetsState state = new TabSetsState();
+		
+		state.putTabSet("Work", Arrays.asList("src/A.java", "src/B.java"), "src/B.java");
+		
+		state.putTabSet("Review", Collections.singletonList("src/C.java"), null);
+		
+		state.setLastUsedTabSetName("Work");
+		
+		final TabSetsDraft draft = TabSetsDraft.copyOf(state.getTabSets(), state.getLastUsedTabSetName());
+		
+		assertFalse(draft.isModified(state.getTabSets(), state.getLastUsedTabSetName()));
+		
+		final TabSet work = draft.getTabSets().get(0);
+		
+		assertEquals("Tab set name cannot be empty.", draft.validateRename(work, "   "));
+		
+		assertEquals("A tab set named 'Review' already exists.", draft.validateRename(work, " review "));
+		
+		assertFalse(draft.renameTabSet(work, "REVIEW"));
+		
+		assertTrue(draft.renameTabSet(work, "  Work 2  "));
+		
+		assertEquals("Work 2", work.name);
+		
+		assertEquals("Work 2", draft.getLastUsedTabSetName());
+		
+		assertEquals(Arrays.asList("src/A.java", "src/B.java"), work.filePaths);
+		
+		assertEquals("src/B.java", work.selectedFilePath);
+		
+		assertEquals("Work", state.getTabSets().get(0).name);
+		
+		assertTrue(draft.isModified(state.getTabSets(), state.getLastUsedTabSetName()));
+	}
+	
+	/**
+	 * Verifies that deleting a draft set clears the last-used name when it matched and leaves other sets intact.
+	 */
+	@Test
+	public void draftDeleteClearsLastUsedAndLeavesOtherSets() {
+	
+		final TabSetsState state = new TabSetsState();
+		
+		state.putTabSet("Work", Collections.singletonList("src/A.java"), null);
+		
+		state.putTabSet("Review", Collections.singletonList("src/B.java"), null);
+		
+		state.setLastUsedTabSetName("Review");
+		
+		final TabSetsDraft draft = TabSetsDraft.copyOf(state.getTabSets(), state.getLastUsedTabSetName());
+		
+		final TabSet review = draft.getTabSets().get(1);
+		
+		assertTrue(draft.deleteTabSet(review));
+		
+		assertEquals(1, draft.getTabSets().size());
+		
+		assertEquals("Work", draft.getTabSets().get(0).name);
+		
+		assertNull(draft.getLastUsedTabSetName());
+		
+		assertFalse(draft.deleteTabSet(review));
+		
+		assertEquals(2, state.getTabSets().size());
+	}
+	
+	/**
+	 * Verifies that removing draft tabs clears the selected-on-open file when removed and keeps an empty set.
+	 */
+	@Test
+	public void draftRemoveTabsClearsSelectedOnOpenAndKeepsEmptySet() {
+	
+		final TabSetsState state = new TabSetsState();
+		
+		state.putTabSet("Work", Arrays.asList("src/A.java", "src/B.java"), "src/B.java");
+		
+		final TabSetsDraft draft = TabSetsDraft.copyOf(state.getTabSets(), state.getLastUsedTabSetName());
+		
+		final TabSet work = draft.getTabSets().get(0);
+		
+		final List<String> firstRemoved = draft.removeFilePaths(work, Arrays.asList("SRC/b.java", "src/missing.java"));
+		
+		assertEquals(Collections.singletonList("src/B.java"), firstRemoved);
+		
+		assertEquals(Collections.singletonList("src/A.java"), work.filePaths);
+		
+		assertNull(work.selectedFilePath);
+		
+		final List<String> secondRemoved = draft.removeFilePaths(work, Collections.singletonList("src/A.java"));
+		
+		assertEquals(Collections.singletonList("src/A.java"), secondRemoved);
+		
+		assertTrue(work.filePaths.isEmpty());
+		
+		assertEquals(1, draft.getTabSets().size());
+	}
+	
+	/**
+	 * Verifies moving draft tabs up and down as a block, including non-contiguous selections and edge no-ops.
+	 */
+	@Test
+	public void draftMoveTabsUpDownAndEdges() {
+	
+		final TabSetsState state = new TabSetsState();
+		
+		state.putTabSet("Work", Arrays.asList("src/A.java", "src/B.java", "src/C.java", "src/D.java"), null);
+		
+		final TabSetsDraft draft = TabSetsDraft.copyOf(state.getTabSets(), state.getLastUsedTabSetName());
+		
+		final TabSet work = draft.getTabSets().get(0);
+		
+		assertTrue(draft.moveFilePaths(work, Collections.singletonList("src/C.java"), true));
+		
+		assertEquals(Arrays.asList("src/A.java", "src/C.java", "src/B.java", "src/D.java"), work.filePaths);
+		
+		assertFalse(draft.moveFilePaths(work, Collections.singletonList("src/A.java"), true));
+		
+		assertFalse(draft.moveFilePaths(work, Collections.singletonList("src/D.java"), false));
+		
+		assertTrue(draft.moveFilePaths(work, Arrays.asList("src/A.java", "src/C.java"), false));
+		
+		assertEquals(Arrays.asList("src/B.java", "src/A.java", "src/C.java", "src/D.java"), work.filePaths);
+		
+		assertTrue(draft.moveFilePaths(work, Arrays.asList("src/A.java", "src/C.java"), true));
+		
+		assertEquals(Arrays.asList("src/A.java", "src/C.java", "src/B.java", "src/D.java"), work.filePaths);
+	}
+	
+	/**
+	 * Verifies moving draft tabs to an explicit insertion index as a block for drag-and-drop.
+	 */
+	@Test
+	public void draftMoveTabsToInsertionIndex() {
+	
+		final TabSetsState state = new TabSetsState();
+		
+		state.putTabSet("Work", Arrays.asList("src/A.java", "src/B.java", "src/C.java", "src/D.java"), null);
+		
+		final TabSetsDraft draft = TabSetsDraft.copyOf(state.getTabSets(), state.getLastUsedTabSetName());
+		
+		final TabSet work = draft.getTabSets().get(0);
+		
+		assertTrue(draft.moveFilePathsTo(work, Arrays.asList("src/A.java", "src/C.java"), 4));
+		
+		assertEquals(Arrays.asList("src/B.java", "src/D.java", "src/A.java", "src/C.java"), work.filePaths);
+		
+		assertTrue(draft.moveFilePathsTo(work, Arrays.asList("src/A.java", "src/C.java"), 1));
+		
+		assertEquals(Arrays.asList("src/B.java", "src/A.java", "src/C.java", "src/D.java"), work.filePaths);
+		
+		assertFalse(draft.moveFilePathsTo(work, Collections.singletonList("src/missing.java"), 0));
+	}
+	
+	/**
+	 * Verifies selected-on-open validation and the "also in" names with many-to-many membership.
+	 */
+	@Test
+	public void draftSelectedOnOpenAndOtherContainingSetNames() {
+	
+		final TabSetsState state = new TabSetsState();
+		
+		state.putTabSet("Work", Arrays.asList("src/A.java", "src/B.java"), null);
+		
+		state.putTabSet("Review", Arrays.asList("src/B.java", "src/C.java"), null);
+		
+		final TabSetsDraft draft = TabSetsDraft.copyOf(state.getTabSets(), state.getLastUsedTabSetName());
+		
+		final TabSet work = draft.getTabSets().get(0);
+		
+		final TabSet review = draft.getTabSets().get(1);
+		
+		assertTrue(draft.setSelectedFilePath(work, "SRC/B.java"));
+		
+		assertEquals("src/B.java", work.selectedFilePath);
+		
+		assertFalse(draft.setSelectedFilePath(work, "src/C.java"));
+		
+		assertEquals(Collections.singletonList("Review"), draft.getOtherContainingSetNames("src/B.java", work));
+		
+		assertEquals(Collections.singletonList("Work"), draft.getOtherContainingSetNames("src/B.java", review));
+		
+		assertTrue(draft.getOtherContainingSetNames("src/A.java", work).isEmpty());
+		
+		assertTrue(draft.setSelectedFilePath(work, null));
+		
+		assertNull(work.selectedFilePath);
+	}
+	
+	/**
+	 * Verifies membership display defaults, setters, caption format normalization and placeholder formatting.
+	 */
+	@Test
+	public void membershipDisplayDefaultsAndCaptionFormatting() {
+	
+		final TabSetsSettings settings = new TabSetsSettings();
+		
+		assertEquals(MembershipDisplay.TOOLTIP_ONLY, settings.getMembershipDisplay());
+		
+		assertEquals(TabSetsSettings.DEFAULT_CAPTION_FORMAT, settings.getCaptionFormat());
+		
+		settings.setMembershipDisplay(MembershipDisplay.BOTH);
+		
+		assertEquals(MembershipDisplay.BOTH, settings.getMembershipDisplay());
+		
+		settings.setCaptionFormat("  {sets}: {name}  ");
+		
+		assertEquals("{sets}: {name}", settings.getCaptionFormat());
+		
+		settings.setCaptionFormat("   ");
+		
+		assertEquals(TabSetsSettings.DEFAULT_CAPTION_FORMAT, settings.getCaptionFormat());
+		
+		settings.setMembershipDisplay(null);
+		
+		assertEquals(MembershipDisplay.TOOLTIP_ONLY, settings.getMembershipDisplay());
+		
+		assertEquals("Main.java [Work, Review]", TabSetTabTooltipProvider.formatCaption("{name} [{sets}]", "Main.java", Arrays.asList("Work", "Review")));
+		
+		assertEquals("Work, Review: Main.java", TabSetTabTooltipProvider.formatCaption(" {sets}: {name} ", "Main.java", Arrays.asList("Work", "Review")));
+		
+		assertEquals("Main.java Main.java [Work] [Work]", TabSetTabTooltipProvider.formatCaption("{name} {name} [{sets}] [{sets}]", "Main.java", Collections.singletonList("Work")));
+		
+		assertEquals("Main.java [Work]", TabSetTabTooltipProvider.formatCaption("   ", "Main.java", Collections.singletonList("Work")));
+	}
+	
+	/**
+	 * Verifies membership display mode flags for tooltip suffix and caption visibility.
+	 */
+	@Test
+	public void membershipDisplayModesControlTooltipAndCaption() {
+	
+		assertTrue(TabSetTabTooltipProvider.isTooltipEnabled(MembershipDisplay.TOOLTIP_ONLY));
+		
+		assertFalse(TabSetTabTooltipProvider.isCaptionEnabled(MembershipDisplay.TOOLTIP_ONLY));
+		
+		assertFalse(TabSetTabTooltipProvider.isTooltipEnabled(MembershipDisplay.CAPTION_ONLY));
+		
+		assertTrue(TabSetTabTooltipProvider.isCaptionEnabled(MembershipDisplay.CAPTION_ONLY));
+		
+		assertTrue(TabSetTabTooltipProvider.isTooltipEnabled(MembershipDisplay.BOTH));
+		
+		assertTrue(TabSetTabTooltipProvider.isCaptionEnabled(MembershipDisplay.BOTH));
+		
+		assertTrue(TabSetTabTooltipProvider.isTooltipEnabled(null));
+		
+		assertFalse(TabSetTabTooltipProvider.isCaptionEnabled(null));
+	}
+	
+	/**
+	 * Verifies that membership display and caption format settings survive XML serialization.
+	 */
+	@Test
+	public void settingsSerializeMembershipDisplayAndCaptionFormat() {
+	
+		final TabSetsSettings settings = new TabSetsSettings();
+		
+		settings.setCloseEditorsOnLoad(false);
+		
+		settings.setMembershipDisplay(MembershipDisplay.CAPTION_ONLY);
+		
+		settings.setCaptionFormat("{sets} - {name}");
+		
+		final Element element = XmlSerializer.serialize(settings.getState());
+		
+		final TabSetsSettings.Data restoredData = XmlSerializer.deserialize(element, TabSetsSettings.Data.class);
+		
+		final TabSetsSettings restored = new TabSetsSettings();
+		
+		restored.loadState(restoredData);
+		
+		assertFalse(restored.isCloseEditorsOnLoad());
+		
+		assertEquals(MembershipDisplay.CAPTION_ONLY, restored.getMembershipDisplay());
+		
+		assertEquals("{sets} - {name}", restored.getCaptionFormat());
+	}
+	
+	/**
+	 * Verifies that loading a settings state with missing new fields fills their defaults.
+	 */
+	@Test
+	public void settingsLoadStateFillsMissingNewFields() {
+	
+		final TabSetsSettings settings = new TabSetsSettings();
+		
+		final TabSetsSettings.Data data = new TabSetsSettings.Data();
+		
+		data.membershipDisplay = null;
+		
+		data.captionFormat = null;
+		
+		settings.loadState(data);
+		
+		assertEquals(MembershipDisplay.TOOLTIP_ONLY, settings.getMembershipDisplay());
+		
+		assertEquals(TabSetsSettings.DEFAULT_CAPTION_FORMAT, settings.getCaptionFormat());
 	}
 	
 }

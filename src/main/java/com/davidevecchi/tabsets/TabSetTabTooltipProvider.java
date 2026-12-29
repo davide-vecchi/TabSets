@@ -1,6 +1,8 @@
 package com.davidevecchi.tabsets;
 
+import com.davidevecchi.tabsets.TabSetsSettings.MembershipDisplay;
 import com.intellij.openapi.fileEditor.impl.EditorTabTitleProvider;
+import com.intellij.openapi.fileEditor.impl.UniqueNameEditorTabTitleProviderKt;
 import com.intellij.openapi.project.Project;
 import com.intellij.openapi.util.io.FileUtil;
 import com.intellij.openapi.util.text.HtmlChunk;
@@ -32,52 +34,142 @@ public final class TabSetTabTooltipProvider implements EditorTabTitleProvider {
 	}
 	
 	/**
-	 * Returns no custom editor tab title.
+	 * Returns the custom editor tab caption when the membership display mode includes the caption and the file belongs
+	 * to at least one tab set: the configured caption format with {@code {name}} replaced by the platform default tab
+	 * title and {@code {sets}} replaced by the containing tab set names in insertion order.
 	 *
 	 * @param project the project owning the editor.<br>
 	 *
 	 * @param file the file whose tab title is requested.
 	 *
-	 * @return always {@code null}, keeping the platform tab title.
+	 * @return the formatted caption, or {@code null} to keep the platform tab title (tooltip-only mode or file in no
+	 *         tab set).
 	 */
 	@Override
 	public @Nullable String getEditorTabTitle(@NotNull Project project, @NotNull VirtualFile file) {
 	
-		final String result = null;
+		final MembershipDisplay display = TabSetsSettings.getInstance().getMembershipDisplay();
 		
-		return result;
-	}
-	
-	/**
-	 * Returns the tooltip of an editor tab when its file belongs to at least one tab set: the default file location
-	 * followed by the {@code [Sets: A, B]} suffix listing every containing tab set in insertion order.
-	 *
-	 * @param project the project owning the editor.<br>
-	 *
-	 * @param file the file whose tab tooltip is requested.
-	 *
-	 * @return the tooltip HTML chunk, or {@code null} when the file belongs to no tab set so the platform default
-	 *         tooltip applies without a suffix.
-	 */
-	@Override
-	public @Nullable HtmlChunk getEditorTabTooltipHtml(@NotNull Project project, @NotNull VirtualFile file) {
-	
-		final HtmlChunk result;
+		final String result;
 		
-		final String storedPath = project.isDisposed() ? null : TabSetService.getStoredPath(project, file);
-		
-		final List<String> names = storedPath == null ? new ArrayList<>() : getContainingSetNames(project, storedPath);
-		
-		if (names.isEmpty()) {
+		if (! isCaptionEnabled(display)) {
 		
 			result = null;
 		}
 		else {
 		
-			final String location = FileUtil.getLocationRelativeToUserHome(file.getPresentableUrl());
+			final String storedPath = project.isDisposed() ? null : TabSetService.getStoredPath(project, file);
 			
-			result = HtmlChunk.text(location + TabSetService.membershipTooltipSuffix(names));
+			final List<String> names = storedPath == null ? new ArrayList<>() : getContainingSetNames(project, storedPath);
+			
+			if (names.isEmpty()) {
+			
+				result = null;
+			}
+			else {
+			
+				final String baseName = getDefaultTabTitle(project, file);
+				
+				result = formatCaption(TabSetsSettings.getInstance().getCaptionFormat(), baseName, names);
+			}
 		}
+		return result;
+	}
+	
+	/**
+	 * Returns the tooltip of an editor tab when the membership display mode includes the tooltip and its file belongs
+	 * to at least one tab set: the default file location followed by the {@code [Sets: A, B]} suffix listing every
+	 * containing tab set in insertion order.
+	 *
+	 * @param project the project owning the editor.<br>
+	 *
+	 * @param file the file whose tab tooltip is requested.
+	 *
+	 * @return the tooltip HTML chunk, or {@code null} when the tooltip suffix is disabled or the file belongs to no tab
+	 *         set so the platform default tooltip applies without a suffix.
+	 */
+	@Override
+	public @Nullable HtmlChunk getEditorTabTooltipHtml(@NotNull Project project, @NotNull VirtualFile file) {
+	
+		final MembershipDisplay display = TabSetsSettings.getInstance().getMembershipDisplay();
+		
+		final HtmlChunk result;
+		
+		if (! isTooltipEnabled(display)) {
+		
+			result = null;
+		}
+		else {
+		
+			final String storedPath = project.isDisposed() ? null : TabSetService.getStoredPath(project, file);
+			
+			final List<String> names = storedPath == null ? new ArrayList<>() : getContainingSetNames(project, storedPath);
+			
+			if (names.isEmpty()) {
+			
+				result = null;
+			}
+			else {
+			
+				final String location = FileUtil.getLocationRelativeToUserHome(file.getPresentableUrl());
+				
+				result = HtmlChunk.text(location + TabSetService.membershipTooltipSuffix(names));
+			}
+		}
+		return result;
+	}
+	
+	/**
+	 * Returns whether the given membership display mode shows the membership suffix in the editor tab tooltip.
+	 *
+	 * @param display the membership display mode, may be {@code null}.
+	 *
+	 * @return {@code true} for tooltip-only or both modes.
+	 */
+	public static boolean isTooltipEnabled(MembershipDisplay display) {
+	
+		final boolean result = display != MembershipDisplay.CAPTION_ONLY;
+		
+		return result;
+	}
+	
+	/**
+	 * Returns whether the given membership display mode shows the membership in the editor tab caption.
+	 *
+	 * @param display the membership display mode, may be {@code null}.
+	 *
+	 * @return {@code true} for caption-only or both modes.
+	 */
+	public static boolean isCaptionEnabled(MembershipDisplay display) {
+	
+		final boolean result = display == MembershipDisplay.CAPTION_ONLY || display == MembershipDisplay.BOTH;
+		
+		return result;
+	}
+	
+	/**
+	 * Formats a tab caption from the caption format by replacing the {@code {name}} placeholder with the base tab title
+	 * and the {@code {sets}} placeholder with the containing tab set names joined by a comma; blank formats fall back to
+	 * the default caption format.
+	 *
+	 * @param format the caption format, may be {@code null}.<br>
+	 *
+	 * @param baseName the platform default tab title of the file, may be {@code null}.<br>
+	 *
+	 * @param setNames the display names of the containing tab sets in insertion order, may be {@code null}.
+	 *
+	 * @return the formatted caption text.
+	 */
+	public static String formatCaption(String format, String baseName, List<String> setNames) {
+	
+		final String normalizedFormat = TabSetsSettings.normalizeCaptionFormat(format);
+		
+		final String baseText = baseName == null ? "" : baseName;
+		
+		final String setsText = setNames == null ? "" : String.join(", ", setNames);
+		
+		final String result = normalizedFormat.replace(TabSetsSettings.CAPTION_NAME_PLACEHOLDER, baseText).replace(TabSetsSettings.CAPTION_SETS_PLACEHOLDER, setsText);
+		
 		return result;
 	}
 	
@@ -99,12 +191,22 @@ public final class TabSetTabTooltipProvider implements EditorTabTitleProvider {
 		
 		final String baseText = stripMembershipSuffix(currentText);
 		
-		final String storedPath = project.isDisposed() ? null : TabSetService.getStoredPath(project, file);
+		final MembershipDisplay display = TabSetsSettings.getInstance().getMembershipDisplay();
 		
-		final List<String> names = storedPath == null ? new ArrayList<>() : getContainingSetNames(project, storedPath);
+		final String suffixHtml;
 		
-		final String suffixHtml = HtmlChunk.text(TabSetService.membershipTooltipSuffix(names)).toString();
+		if (isTooltipEnabled(display)) {
 		
+			final String storedPath = project.isDisposed() ? null : TabSetService.getStoredPath(project, file);
+			
+			final List<String> names = storedPath == null ? new ArrayList<>() : getContainingSetNames(project, storedPath);
+			
+			suffixHtml = HtmlChunk.text(TabSetService.membershipTooltipSuffix(names)).toString();
+		}
+		else {
+		
+			suffixHtml = "";
+		}
 		final HtmlChunk result = HtmlChunk.raw(baseText + suffixHtml);
 		
 		return result;
@@ -131,6 +233,29 @@ public final class TabSetTabTooltipProvider implements EditorTabTitleProvider {
 		
 			result = tooltipText == null ? "" : tooltipText;
 		}
+		return result;
+	}
+	
+	/**
+	 * Returns the platform default tab title of a file: the platform unique-name editor tab title when available,
+	 * otherwise the file presentable name; it does not re-enter this provider.
+	 *
+	 * @param project the project owning the editor.<br>
+	 *
+	 * @param file the file whose default tab title is requested.
+	 *
+	 * @return the default tab title of the file.
+	 */
+	private static String getDefaultTabTitle(Project project, VirtualFile file) {
+	
+		String title = UniqueNameEditorTabTitleProviderKt.doGetUniqueNameEditorTabTitle(project, file);
+		
+		if (title == null) {
+		
+			title = file.getPresentableName();
+		}
+		final String result = title;
+		
 		return result;
 	}
 	

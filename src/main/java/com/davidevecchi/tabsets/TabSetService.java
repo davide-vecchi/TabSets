@@ -296,8 +296,8 @@ public final class TabSetService {
 	}
 	
 	/**
-	 * Refreshes the editor tab title and tooltip of every open file so the membership suffix reflects the current tab
-	 * sets.
+	 * Refreshes the editor tab caption and tooltip of every open file so the membership display (tooltip suffix and/or
+	 * caption format, as chosen in the TabSets settings) reflects the current tab sets and membership display setting.
 	 *
 	 * @param project the project whose open files are refreshed.
 	 */
@@ -321,6 +321,7 @@ public final class TabSetService {
 					
 						tab.setTooltipText(TabSetTabTooltipProvider.refreshTooltip(project, file, currentTooltip));
 					}
+					manager.updateFileName(file);
 				}
 			}
 		}

@@ -11,9 +11,9 @@
             <li>Overwrite an existing tab set with the current open tabs.</li>
             <li>Open a saved tab set, restoring its files and selected file.</li>
             <li>Add or remove tabs from a set through the editor tab context menu, or add all open tabs.</li>
-            <li>A tab may belong to several sets at once; the tab tooltip lists every set containing it.</li>
+            <li>A tab may belong to several sets at once; the tab tooltip or caption can list every set containing it.</li>
             <li>Add tabs and optionally close the added editor tabs from the dialog.</li>
-            <li>Choose between additive and replacing (default) open modes.</li>
+            <li>Choose between additive and replacing (default) open modes, and manage sets in Settings.</li>
         </ul>
     ]]></description>
     
@@ -23,6 +23,7 @@
         <projectService serviceImplementation="com.davidevecchi.tabsets.TabSetsState"/>
         <applicationService serviceImplementation="com.davidevecchi.tabsets.TabSetsSettings"/>
         <notificationGroup id="TabSets" displayType="BALLOON"/>
+        <projectConfigurable parentId="tools" id="TabSets.settings" displayName="TabSets" instance="com.davidevecchi.tabsets.ui.TabSetsConfigurable"/>
         <editorTabTitleProvider implementation="com.davidevecchi.tabsets.TabSetTabTooltipProvider"/>
     </extensions>
     

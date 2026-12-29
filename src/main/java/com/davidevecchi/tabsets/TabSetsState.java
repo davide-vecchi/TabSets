@@ -342,6 +342,49 @@ public final class TabSetsState implements PersistentStateComponent<TabSetsState
 	}
 	
 	/**
+	 * Replaces the saved tab sets and the last-used tab set with deep copies of the given working-copy sets, validating
+	 * the last-used name against the new sets; membership stays many-to-many and each copied set keeps its order,
+	 * paths and selected file.
+	 *
+	 * @param tabSets the tab sets to store in order.<br>
+	 *
+	 * @param lastUsedTabSetName the display name of the last used tab set, or {@code null} to clear it.
+	 */
+	public void applyTabSets(List<TabSet> tabSets, String lastUsedTabSetName) {
+	
+		final List<TabSet> copiedTabSets = new ArrayList<>();
+		
+		if (tabSets != null) {
+		
+			for (TabSet tabSet : tabSets) {
+			
+				if (tabSet != null) {
+				
+					final TabSet copy = new TabSet();
+					
+					copy.name = tabSet.name == null ? "" : tabSet.name;
+					
+					copy.filePaths = tabSet.filePaths == null ? new ArrayList<>() : new ArrayList<>(tabSet.filePaths);
+					
+					copy.selectedFilePath = tabSet.selectedFilePath;
+					
+					copiedTabSets.add(copy);
+				}
+			}
+		}
+		this.state.tabSets = copiedTabSets;
+		
+		this.state.lastUsedTabSetName = null;
+		
+		if (lastUsedTabSetName != null) {
+		
+			final TabSet lastUsedTabSet = findByName(lastUsedTabSetName);
+			
+			this.state.lastUsedTabSetName = lastUsedTabSet == null ? null : lastUsedTabSet.name;
+		}
+	}
+	
+	/**
 	 * Returns the persistent state of the component.
 	 *
 	 * @return the live persistent state.
