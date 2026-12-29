@@ -661,13 +661,17 @@ public final class TabSetsConfigurable implements Configurable {
 		
 		final JPanel openingRow = new JPanel(new BorderLayout());
 		
-		openingRow.add(openingPanel, BorderLayout.WEST);
+		final JPanel openingHolder = new JPanel(new FlowLayout(FlowLayout.LEFT, 0, 0));
 		
-		final JPanel settingsPanel = new JPanel(new BorderLayout(0, 8));
+		openingHolder.add(openingPanel);
 		
-		settingsPanel.add(membershipPanel, BorderLayout.NORTH);
+		openingRow.add(openingHolder, BorderLayout.NORTH);
 		
-		settingsPanel.add(openingRow, BorderLayout.CENTER);
+		final JPanel settingsPanel = new JPanel(new GridLayout(1, 2, 8, 0));
+		
+		settingsPanel.add(membershipPanel);
+		
+		settingsPanel.add(openingRow);
 		
 		this.rootPanel = new JPanel(new BorderLayout(0, 12));
 		
