@@ -273,6 +273,10 @@ public final class TabSetsConfigurable implements Configurable {
 			
 			settings.setCloseEditorsOnLoad(isReplaceModeSelected());
 			
+			final TabSet selectedSet = getSelectedTabSet();
+			
+			settings.setLastSettingsSelectedTabSetName(selectedSet == null ? null : selectedSet.name);
+			
 			this.captionFormatField.setText(settings.getCaptionFormat());
 			
 			TabSetService.refreshTabTooltips(this.project);
@@ -314,7 +318,9 @@ public final class TabSetsConfigurable implements Configurable {
 			}
 			this.refreshing = false;
 			
-			refreshSetsModel(null);
+			final TabSet rememberedSet = findTabSetByName(this.draft.getTabSets(), settings.getLastSettingsSelectedTabSetName());
+			
+			refreshSetsModel(rememberedSet);
 			
 			onMembershipDisplayChanged();
 		}
@@ -848,6 +854,43 @@ public final class TabSetsConfigurable implements Configurable {
 		this.nameField.setEnabled(selectedSet != null);
 		
 		refreshTabsModel(null);
+	}
+	
+	/**
+	 * Returns the tab set with the given display name, matching trimmed and case-insensitively.
+	 *
+	 * @param tabSets the tab sets to search.<br>
+	 *
+	 * @param name the display name to find, may be {@code null}.
+	 *
+	 * @return the matching tab set, or {@code null} when none matches.
+	 */
+	private static TabSet findTabSetByName(List<TabSet> tabSets, String name) {
+	
+		final String normalized = TabSetsState.normalizeName(name);
+		
+		final TabSet result;
+		
+		if (normalized == null) {
+		
+			result = null;
+		}
+		else {
+		
+			TabSet found = null;
+			
+			for (TabSet tabSet : tabSets) {
+			
+				if (tabSet != null && normalized.equals(TabSetsState.normalizeName(tabSet.name))) {
+				
+					found = tabSet;
+					
+					break;
+				}
+			}
+			result = found;
+		}
+		return result;
 	}
 	
 	/**

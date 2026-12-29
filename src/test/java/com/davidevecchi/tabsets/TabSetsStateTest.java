@@ -906,6 +906,16 @@ public final class TabSetsStateTest {
 		
 		assertEquals(TabSetsSettings.DEFAULT_CAPTION_FORMAT, settings.getCaptionFormat());
 		
+		assertNull(settings.getLastSettingsSelectedTabSetName());
+		
+		settings.setLastSettingsSelectedTabSetName("  Work  ");
+		
+		assertEquals("Work", settings.getLastSettingsSelectedTabSetName());
+		
+		settings.setLastSettingsSelectedTabSetName("   ");
+		
+		assertNull(settings.getLastSettingsSelectedTabSetName());
+		
 		settings.setMembershipDisplay(MembershipDisplay.BOTH);
 		
 		assertEquals(MembershipDisplay.BOTH, settings.getMembershipDisplay());
@@ -968,6 +978,8 @@ public final class TabSetsStateTest {
 		
 		settings.setCaptionFormat("{sets} - {name}");
 		
+		settings.setLastSettingsSelectedTabSetName("Work");
+		
 		final Element element = XmlSerializer.serialize(settings.getState());
 		
 		final TabSetsSettings.Data restoredData = XmlSerializer.deserialize(element, TabSetsSettings.Data.class);
@@ -981,6 +993,8 @@ public final class TabSetsStateTest {
 		assertEquals(MembershipDisplay.CAPTION_ONLY, restored.getMembershipDisplay());
 		
 		assertEquals("{sets} - {name}", restored.getCaptionFormat());
+		
+		assertEquals("Work", restored.getLastSettingsSelectedTabSetName());
 	}
 	
 	/**

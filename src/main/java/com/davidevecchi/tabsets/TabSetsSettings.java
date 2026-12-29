@@ -156,6 +156,29 @@ public final class TabSetsSettings implements PersistentStateComponent<TabSetsSe
 	}
 	
 	/**
+	 * Returns the display name of the project tab set last selected in the Settings page when Apply or OK was
+	 * clicked, used to preselect it when the page is opened again.
+	 *
+	 * @return the remembered display name, or {@code null} when none is remembered.
+	 */
+	public String getLastSettingsSelectedTabSetName() {
+	
+		final String result = this.state.lastSettingsSelectedTabSetName;
+		
+		return result;
+	}
+	
+	/**
+	 * Sets the display name of the project tab set last selected in the Settings page when Apply or OK is clicked.
+	 *
+	 * @param lastSettingsSelectedTabSetName the display name to remember, or {@code null} or blank to clear it.
+	 */
+	public void setLastSettingsSelectedTabSetName(String lastSettingsSelectedTabSetName) {
+	
+		this.state.lastSettingsSelectedTabSetName = lastSettingsSelectedTabSetName == null || lastSettingsSelectedTabSetName.trim().isEmpty() ? null : lastSettingsSelectedTabSetName.trim();
+	}
+	
+	/**
 	 * Returns the persistent state of the component.
 	 *
 	 * @return the live persistent state.
@@ -204,6 +227,12 @@ public final class TabSetsSettings implements PersistentStateComponent<TabSetsSe
 		 * Caption format used when the membership is shown in the tab caption; defaults to {@value #DEFAULT_CAPTION_FORMAT}.
 		 */
 		public String captionFormat = DEFAULT_CAPTION_FORMAT;
+		
+		/**
+		 * Display name of the project tab set last selected in the Settings page when Apply or OK was clicked, or
+		 * {@code null} when none is remembered.
+		 */
+		public String lastSettingsSelectedTabSetName = null;
 		
 	}
 	
