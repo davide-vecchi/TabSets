@@ -522,7 +522,7 @@ public final class TabSetsConfigurable implements Configurable {
 					
 						builder.append(" <font color=\"gray\">(also in: ").append(escapeHtml(String.join(", ", otherSets))).append(")</font>");
 					}
-					builder.append("<br><font color=\"gray\">").append(escapeHtml(path)).append("</font></html>");
+					builder.append("<br><font color=\"gray\">&nbsp;&nbsp;&nbsp;&nbsp;").append(escapeHtml(path)).append("</font></html>");
 					
 					((JLabel) component).setText(builder.toString());
 				}
