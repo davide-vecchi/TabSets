@@ -66,7 +66,7 @@ gradlew.bat verifyPlugin
 `buildPlugin` writes the unsigned plugin ZIP to `build\distributions\TabSets-<version>.zip`. `signPlugin` signs it and
 writes `build\distributions\TabSets-<version>-signed.zip`; it reads the certificate chain and private key from the
 `CERTIFICATE_CHAIN`, `PRIVATE_KEY` and `PRIVATE_KEY_PASSWORD` environment variables (PEM content, or Base64-encoded
-single-line values). `verifyPluginSignature` checks the signature of the signed ZIP. Never commit the keys or passwords.
+single-line values for `signPlugin`). `verifyPluginSignature` checks the signature of the signed ZIP and requires raw PEM content in `CERTIFICATE_CHAIN`. Never commit the keys or passwords.
 
 Run the plugin in a sandbox IDE with `gradlew.bat runIde`.
 
