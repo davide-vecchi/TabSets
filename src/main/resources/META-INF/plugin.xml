@@ -5,16 +5,17 @@
     <name>TabSets</name>
     <vendor>Davide Vecchi</vendor>
     <description><![CDATA[
-        <p>Save, update (overwrite) and open named sets of open editor tabs.</p>
+        <p>Save and reopen sets of editor tabs.</p>
+        <p>TabSets stores the editor tabs you are working with as named tab sets and reopens them later, so you can switch between tasks without reopening files one by one.</p>
         <ul>
-            <li>Save the current open tabs as a named tab set.</li>
-            <li>Overwrite an existing tab set with the current open tabs.</li>
-            <li>Open a saved tab set, restoring its files and selected file.</li>
-            <li>Add or remove tabs from a set through the editor tab context menu, or add all open tabs.</li>
-            <li>A tab may belong to several sets at once; the tab tooltip or caption can list every set containing it.</li>
-            <li>Add tabs and optionally close the added editor tabs from the dialog.</li>
-            <li>Choose between additive and replacing (default) open modes, and manage sets in Settings.</li>
+            <li>Save the current open tabs as a named set, or update an existing set in place.</li>
+            <li>Open a saved set restoring its files in the saved order and the recorded active file, replacing the open tabs or adding to them.</li>
+            <li>Add tabs to existing or new sets, and remove them from a set, from Tools &gt; TabSets or the editor tab TabSets submenu.</li>
+            <li>Many-to-many membership: a file may belong to several sets at once, and the tab tooltip or caption lists every set containing it.</li>
+            <li>Close all open tabs of a chosen set, or close tabs after adding or removing them.</li>
+            <li>Manage sets in Settings &gt; Tools &gt; TabSets: rename, delete, reorder tabs, remove missing files, and choose the membership display and default open mode.</li>
         </ul>
+        <p>Works in IntelliJ IDEA 2026.3 or later and in other IntelliJ-based IDEs on the same platform (build 263+), with no upper version limit. Free and open source under the MIT License.</p>
     ]]></description>
     
     <depends>com.intellij.modules.platform</depends>
