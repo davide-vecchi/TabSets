@@ -26,7 +26,6 @@ import javax.swing.ButtonGroup;
 import javax.swing.DefaultListCellRenderer;
 import javax.swing.DefaultListModel;
 import javax.swing.DropMode;
-import javax.swing.KeyStroke;
 import javax.swing.JButton;
 import javax.swing.JComponent;
 import javax.swing.JLabel;
@@ -36,6 +35,7 @@ import javax.swing.JRadioButton;
 import javax.swing.JScrollPane;
 import javax.swing.JSplitPane;
 import javax.swing.JTextField;
+import javax.swing.KeyStroke;
 import javax.swing.ListSelectionModel;
 import javax.swing.TransferHandler;
 import javax.swing.TransferHandler.TransferSupport;
@@ -62,6 +62,7 @@ import java.util.Collections;
 import java.util.List;
 import java.util.StringTokenizer;
 import java.util.function.BooleanSupplier;
+
 
 /**
  * Project-level Settings page (Settings > Tools > TabSets) hosting the Sets management master-detail UI and the
@@ -657,7 +658,7 @@ public final class TabSetsConfigurable implements Configurable {
 		
 		final JPanel openingPanel = new JPanel(new FlowLayout(FlowLayout.LEFT, 12, 4));
 		
-		openingPanel.setBorder(createSectionBorder("Opening a set"));
+		openingPanel.setBorder(createSectionBorder("Opening a set - Default mode"));
 		
 		this.replaceModeRadio = new JRadioButton("Replace open tabs first (replacing mode)");
 		
