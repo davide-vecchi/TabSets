@@ -6,10 +6,10 @@ IntelliJ IDEA plugin that saves, updates (overwrites) and opens named sets of op
 
 - Save the current open tabs as a named tab set.<br><br>
 - Update an existing tab set by selecting it from a drop-down list; the file list is replaced in place with no duplicate entry.<br><br>
-- Open a saved tab set, restoring its files in order and selecting the recorded active file.<br><br>
+- Open a saved tab set, restoring its files in order and selecting the recorded active file; in replacing mode, if open files have unsaved changes, the IDE asks whether to save them (Save All), discard them, or cancel before opening the set.<br><br>
 - Many-to-many membership: a file may belong to several tab sets at once. Save and Update create overlapping sets as snapshots (Update replaces only the chosen set), Add operations only add the chosen tabs to the target set and never move them, and Remove affects only the chosen set, leaving the tabs' memberships in every other set intact.<br><br>
 - Combined six-operation dialog in a two-column grid: Save current tabs, Update existing set, Open set, Add tab to existing set, Add tab to new set and Remove tab from set; the mode checkbox is inside the Open set card. Each menu entry opens the dialog with only its own compatible operations enabled (tab-target entries: Add to existing/new; Tools Save Set...: Save only; Tools Update Set...: Update only; Tools Open Set...: Open only; Remove tab from set: Remove only), with other radios disabled, and titled after that menu entry.<br><br>
-- Choose between additive and replacing (default) open modes; the choice is remembered across projects and can be set either by the checkbox in the Open set dialog card or in the Settings page.<br><br>
+- Choose between additive and replacing (default) open modes; the choice is remembered across projects when a set is opened and can be set either by the checkbox in the Open set dialog card or in the Settings page.<br><br>
 - Add dialogs show the target tab name(s) above the operation radios (e.g. `Tab "File.java"`), and switching the add radio moves focus to the matching input: the tab set drop-down for `Add tab to existing set`, the name field for `Add tab to new set`.<br><br>
 - `Add and Close Tab` button beside `Add` in the two add cards: performs the add and then closes the editor tabs of the files that were actually added (for any number of target tabs, up to all open tabs), using the IDE's normal unsaved-changes handling.<br><br>
 - `Remove and Close Tab` button beside `Remove` in the remove card: performs the remove and then closes the editor tabs of the files that were actually removed, using the IDE's normal unsaved-changes handling.<br><br>
@@ -38,6 +38,10 @@ IntelliJ IDEA plugin that saves, updates (overwrites) and opens named sets of op
 - In the add cards of the dialog, `Add and Close Tab` does the same as `Add` and then closes the editor tabs of the files that were actually added.<br><br>
 - `Settings > Tools > TabSets` manages the current project's tab sets: select a set on the left to see its tabs on the right, rename or delete the set, remove or reorder its tabs (buttons or drag-and-drop), mark the file active on open with `Set as Active on Open` (enabled only for a single selected tab without the flag) or clear it with `Clear "Set as Active on Open"` (enabled only when the flagged tab is selected), and click Apply or OK to commit (Cancel/Reset discard). Tabs with a missing file show a red `(missing)` prefix; when the selected set has missing files, `Remove Missing Files from Set...` lists them and asks for confirmation before removing them (applied like other page edits on Apply/OK). The same page sets the Membership display mode and caption format and the Opening a set mode.<br><br>
 
+## Compatibility
+
+Requires IntelliJ IDEA 2026.3 or newer (build 263 or later). There is no upper build limit, so later IDE builds are accepted. The plugin depends only on the `com.intellij.modules.platform` module.
+
 ## Build
 
 Gradle runs on Java 21 or newer. The 2026.3 platform libraries are compiled for Java 25, so the IntelliJ Platform Gradle Plugin
@@ -47,8 +51,19 @@ on the `H:` drive.
 
 ```
 gradlew.bat buildPlugin
+gradlew.bat signPlugin
+gradlew.bat verifyPluginSignature
 gradlew.bat test
 gradlew.bat verifyPlugin
 ```
 
+`buildPlugin` writes the unsigned plugin ZIP to `build\distributions\TabSets-<version>.zip`. `signPlugin` signs it and
+writes `build\distributions\TabSets-<version>-signed.zip`; it reads the certificate chain and private key from the
+`CERTIFICATE_CHAIN`, `PRIVATE_KEY` and `PRIVATE_KEY_PASSWORD` environment variables (PEM content, or Base64-encoded
+single-line values). `verifyPluginSignature` checks the signature of the signed ZIP. Never commit the keys or passwords.
+
 Run the plugin in a sandbox IDE with `gradlew.bat runIde`.
+
+## License
+
+MIT License. Copyright (c) 2026 Davide Vecchi. See [LICENSE](LICENSE).
