@@ -832,6 +832,20 @@ public final class TabSetsStateTest {
 		assertTrue(draft.moveFilePaths(work, Arrays.asList("src/A.java", "src/C.java"), true));
 		
 		assertEquals(Arrays.asList("src/A.java", "src/C.java", "src/B.java", "src/D.java"), work.filePaths);
+		
+		final TabSetsState edgeState = new TabSetsState();
+		
+		edgeState.putTabSet("Work", Arrays.asList("src/A.java", "src/B.java", "src/C.java", "src/D.java"), null);
+		
+		final TabSetsDraft edgeDraft = TabSetsDraft.copyOf(edgeState.getTabSets(), edgeState.getLastUsedTabSetName());
+		
+		final TabSet edgeWork = edgeDraft.getTabSets().get(0);
+		
+		assertFalse(edgeDraft.moveFilePaths(edgeWork, Arrays.asList("src/B.java", "src/D.java"), false));
+		
+		assertFalse(edgeDraft.moveFilePaths(edgeWork, Arrays.asList("src/A.java", "src/C.java"), true));
+		
+		assertEquals(Arrays.asList("src/A.java", "src/B.java", "src/C.java", "src/D.java"), edgeWork.filePaths);
 	}
 	
 	/**

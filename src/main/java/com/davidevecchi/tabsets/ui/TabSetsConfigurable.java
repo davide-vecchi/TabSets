@@ -61,6 +61,7 @@ import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
 import java.util.StringTokenizer;
+import java.util.function.BooleanSupplier;
 
 /**
  * Project-level Settings page (Settings > Tools > TabSets) hosting the Sets management master-detail UI and the
@@ -686,11 +687,11 @@ public final class TabSetsConfigurable implements Configurable {
 	
 		final DefaultActionGroup group = new DefaultActionGroup();
 		
-		group.add(createTabsToolbarAction("Move Up", "Move the selected tabs up", CommonActionsPanel.Buttons.UP, () -> moveSelectedTabs(true)));
+		group.add(createTabsToolbarAction("Move Up", "Move the selected tabs up", CommonActionsPanel.Buttons.UP, () -> moveSelectedTabs(true), this::canMoveSelectedTabsUp));
 		
-		group.add(createTabsToolbarAction("Move Down", "Move the selected tabs down", CommonActionsPanel.Buttons.DOWN, () -> moveSelectedTabs(false)));
+		group.add(createTabsToolbarAction("Move Down", "Move the selected tabs down", CommonActionsPanel.Buttons.DOWN, () -> moveSelectedTabs(false), this::canMoveSelectedTabsDown));
 		
-		group.add(createTabsToolbarAction("Remove", "Remove the selected tabs from the tab set", CommonActionsPanel.Buttons.REMOVE, this::removeSelectedTabs));
+		group.add(createTabsToolbarAction("Remove", "Remove the selected tabs from the tab set", CommonActionsPanel.Buttons.REMOVE, this::removeSelectedTabs, this::canActOnSelectedTabs));
 		
 		final ActionToolbar toolbar = ActionManager.getInstance().createActionToolbar("TabSets.SettingsTabActions", group, true);
 		
@@ -719,11 +720,13 @@ public final class TabSetsConfigurable implements Configurable {
 	 *
 	 * @param button the common action button providing the icon and shortcut.<br>
 	 *
-	 * @param action the action run when the button or shortcut is activated.
+	 * @param action the action run when the button or shortcut is activated.<br>
+	 *
+	 * @param enabled the predicate deciding whether the action is enabled.
 	 *
 	 * @return the configured toolbar action.
 	 */
-	private AnActionButton createTabsToolbarAction(String text, String description, CommonActionsPanel.Buttons button, Runnable action) {
+	private AnActionButton createTabsToolbarAction(String text, String description, CommonActionsPanel.Buttons button, Runnable action, BooleanSupplier enabled) {
 	
 		final ShortcutSet shortcuts = CommonActionsPanel.getCommonShortcut(button);
 		
@@ -754,7 +757,7 @@ public final class TabSetsConfigurable implements Configurable {
 			}
 		};
 		
-		result.addCustomUpdater(event -> canActOnSelectedTabs());
+		result.addCustomUpdater(event -> enabled.getAsBoolean());
 		
 		result.setShortcut(shortcuts);
 		
@@ -773,6 +776,40 @@ public final class TabSetsConfigurable implements Configurable {
 		final TabSet selectedSet = getSelectedTabSet();
 		
 		final boolean result = selectedSet != null && this.draft != null && this.tabsList != null && this.tabsList.getSelectedIndices().length > 0;
+		
+		return result;
+	}
+	
+	/**
+	 * Returns whether the Move Up action can move the selected tabs, disabled when the topmost tab is selected.
+	 *
+	 * @return {@code true} when tabs are selected and the topmost tab is not among them.
+	 */
+	private boolean canMoveSelectedTabsUp() {
+	
+		final boolean result = canActOnSelectedTabs() && this.tabsList.getSelectedIndices()[0] > 0;
+		
+		return result;
+	}
+	
+	/**
+	 * Returns whether the Move Down action can move the selected tabs, disabled when the bottommost tab is selected.
+	 *
+	 * @return {@code true} when tabs are selected and the bottommost tab is not among them.
+	 */
+	private boolean canMoveSelectedTabsDown() {
+	
+		boolean enabled = false;
+		
+		if (canActOnSelectedTabs()) {
+		
+			final int[] selectedIndices = this.tabsList.getSelectedIndices();
+			
+			final int lastSelectedIndex = selectedIndices[selectedIndices.length - 1];
+			
+			enabled = lastSelectedIndex < this.tabsList.getModel().getSize() - 1;
+		}
+		final boolean result = enabled;
 		
 		return result;
 	}

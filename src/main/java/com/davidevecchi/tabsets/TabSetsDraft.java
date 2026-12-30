@@ -295,6 +295,8 @@ public final class TabSetsDraft {
 			}
 			final int firstSelectedIndex = selected.indexOf(Boolean.TRUE);
 			
+			final int lastSelectedIndex = selected.lastIndexOf(Boolean.TRUE);
+			
 			final boolean moved;
 			
 			if (firstSelectedIndex < 0) {
@@ -307,7 +309,7 @@ public final class TabSetsDraft {
 				
 				final int insertionIndex = moveUp ? unselectedBefore - 1 : unselectedBefore + 1;
 				
-				final boolean canMove = moveUp ? unselectedBefore > 0 : insertionIndex <= remaining.size();
+				final boolean canMove = moveUp ? unselectedBefore > 0 : lastSelectedIndex < selected.size() - 1;
 				
 				if (canMove) {
 				
