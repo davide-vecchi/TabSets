@@ -842,6 +842,91 @@ public final class TabSetService {
 	}
 	
 	/**
+	 * Returns whether a stored path resolves to an existing regular file in the project.
+	 *
+	 * @param project the project whose base dir resolves relative stored paths.<br>
+	 *
+	 * @param storedPath the stored path to check, may be {@code null}.
+	 *
+	 * @return {@code true} when the resolved path is an existing regular file.
+	 */
+	public static boolean storedFileExists(Project project, String storedPath) {
+	
+		final boolean result = storedFileExists(getBasePath(project), storedPath);
+		
+		return result;
+	}
+	
+	/**
+	 * Returns whether a stored path resolves to an existing regular file relative to the given base dir.
+	 *
+	 * @param basePath the project base dir path, may be {@code null}.<br>
+	 *
+	 * @param storedPath the stored path to check, may be {@code null}.
+	 *
+	 * @return {@code true} when the resolved path is an existing regular file.
+	 */
+	public static boolean storedFileExists(String basePath, String storedPath) {
+	
+		final boolean result;
+		
+		if (storedPath == null) {
+		
+			result = false;
+		}
+		else {
+		
+			final String absolutePath = resolveStoredPath(basePath, storedPath);
+			
+			result = absolutePath != null && new File(absolutePath).isFile();
+		}
+		return result;
+	}
+	
+	/**
+	 * Returns the stored paths of the project tab set whose files no longer exist, in stored order.
+	 *
+	 * @param project the project whose base dir resolves relative stored paths.<br>
+	 *
+	 * @param storedPaths the stored paths to check, may be {@code null}.
+	 *
+	 * @return the missing stored paths, empty when all files exist.
+	 */
+	public static List<String> getMissingStoredPaths(Project project, List<String> storedPaths) {
+	
+		final List<String> result = getMissingStoredPaths(getBasePath(project), storedPaths);
+		
+		return result;
+	}
+	
+	/**
+	 * Returns the stored paths that do not resolve to existing regular files relative to the given base dir, in input
+	 * order.
+	 *
+	 * @param basePath the project base dir path, may be {@code null}.<br>
+	 *
+	 * @param storedPaths the stored paths to check, may be {@code null}.
+	 *
+	 * @return the missing stored paths, empty when all files exist.
+	 */
+	public static List<String> getMissingStoredPaths(String basePath, List<String> storedPaths) {
+	
+		final List<String> result = new ArrayList<>();
+		
+		if (storedPaths != null) {
+		
+			for (String storedPath : storedPaths) {
+			
+				if (storedPath != null && ! storedFileExists(basePath, storedPath)) {
+				
+					result.add(storedPath);
+				}
+			}
+		}
+		return result;
+	}
+	
+	/**
 	 * Shows a TabSets notification in the IDE.
 	 *
 	 * @param project the project owning the notification, may be {@code null}.<br>

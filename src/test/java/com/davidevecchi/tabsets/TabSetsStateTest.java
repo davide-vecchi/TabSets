@@ -6,8 +6,12 @@ import com.davidevecchi.tabsets.ui.TabSetsDialog;
 import com.davidevecchi.tabsets.ui.TabSetsDialog.Operation;
 import com.intellij.util.xmlb.XmlSerializer;
 import org.jdom.Element;
+import org.junit.Rule;
 import org.junit.Test;
+import org.junit.rules.TemporaryFolder;
 
+import java.io.File;
+import java.io.IOException;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
@@ -26,6 +30,12 @@ import static org.junit.Assert.assertTrue;
  */
 public final class TabSetsStateTest {
 
+	/**
+	 * Temporary folder holding the test files checked for existence.
+	 */
+	@Rule
+	public final TemporaryFolder temporaryFolder = new TemporaryFolder();
+	
 	/**
 	 * Verifies normalization: trimming and case-insensitive matching, with {@code null} for empty or blank names.
 	 */
@@ -618,6 +628,37 @@ public final class TabSetsStateTest {
 		assertEquals("Added 2 tabs to tab set 'Work'; 1 already present.", TabSetService.addAllOpenTabsMessage("Work", 2, 1, 0));
 		
 		assertEquals("Added 1 tab to tab set 'Work'; 0 already present; skipped 2 non-local files.", TabSetService.addAllOpenTabsMessage("Work", 1, 0, 2));
+	}
+	
+	/**
+	 * Verifies missing-file detection for existing, missing, relative and absolute stored paths.
+	 *
+	 * @throws IOException when a temporary file cannot be created.
+	 */
+	@Test
+	public void missingStoredPathsDetectExistingMissingAndAbsoluteFiles() throws IOException {
+	
+		final File existing = this.temporaryFolder.newFile("Existing.java");
+		
+		final String basePath = this.temporaryFolder.getRoot().toPath().toAbsolutePath().toString();
+		
+		final String existingAbsolutePath = existing.toPath().toAbsolutePath().toString();
+		
+		final String existingPath = TabSetService.toStoredPath(basePath, existingAbsolutePath);
+		
+		assertTrue(TabSetService.storedFileExists(basePath, existingPath));
+		
+		assertTrue(TabSetService.storedFileExists("H:/NoSuchProject", existingAbsolutePath.replace('\\', '/')));
+		
+		assertFalse(TabSetService.storedFileExists(basePath, "missing/Missing.java"));
+		
+		assertFalse(TabSetService.storedFileExists(basePath, null));
+		
+		final List<String> missing = TabSetService.getMissingStoredPaths(basePath, Arrays.asList(existingPath, "missing/Missing.java", "H:/NoSuch/Absent.java"));
+		
+		assertEquals(Arrays.asList("missing/Missing.java", "H:/NoSuch/Absent.java"), missing);
+		
+		assertTrue(TabSetService.getMissingStoredPaths(basePath, null).isEmpty());
 	}
 	
 	/**

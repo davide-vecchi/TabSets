@@ -141,6 +141,11 @@ public final class TabSetsConfigurable implements Configurable {
 	private JButton clearSelectedOnOpenButton;
 	
 	/**
+	 * Button removing all missing files from the selected tab set after confirmation.
+	 */
+	private JButton removeMissingFilesButton;
+	
+	/**
 	 * Radio selecting tooltip-only membership display.
 	 */
 	private JRadioButton tooltipOnlyRadio;
@@ -458,6 +463,10 @@ public final class TabSetsConfigurable implements Configurable {
 					
 					final StringBuilder builder = new StringBuilder(path);
 					
+					if (isMissingPath(path)) {
+					
+						builder.append(" (file no longer exists)");
+					}
 					if (! otherSets.isEmpty()) {
 					
 						builder.append(" (also in: ").append(String.join(", ", otherSets)).append(")");
@@ -503,6 +512,10 @@ public final class TabSetsConfigurable implements Configurable {
 					
 						builder.append("\u2605 ");
 					}
+					if (isMissingPath(path)) {
+					
+						builder.append("<font color=\"red\">(missing)</font> ");
+					}
 					builder.append(escapeHtml(TabSetService.tabName(path)));
 					
 					if (! otherSets.isEmpty()) {
@@ -529,11 +542,17 @@ public final class TabSetsConfigurable implements Configurable {
 		
 		this.clearSelectedOnOpenButton.addActionListener(event -> clearSelectedTabOnOpen());
 		
+		this.removeMissingFilesButton = new JButton("Remove Missing Files from Set...");
+		
+		this.removeMissingFilesButton.addActionListener(event -> confirmRemoveMissingFiles());
+		
 		final JPanel tabButtons = new JPanel(new GridLayout(0, 3, 8, 8));
 		
 		tabButtons.add(this.setSelectedOnOpenButton);
 		
 		tabButtons.add(this.clearSelectedOnOpenButton);
+		
+		tabButtons.add(this.removeMissingFilesButton);
 		
 		final JPanel tabsArea = new JPanel(new BorderLayout(4, 0));
 		
@@ -1268,6 +1287,96 @@ public final class TabSetsConfigurable implements Configurable {
 	}
 	
 	/**
+	 * Asks for confirmation and removes all missing files from the selected tab set in the working copy.
+	 */
+	private void confirmRemoveMissingFiles() {
+	
+		final TabSet selectedSet = getSelectedTabSet();
+		
+		if (selectedSet != null && this.draft != null) {
+		
+			final List<String> missingPaths = getMissingPaths(selectedSet);
+			
+			if (! missingPaths.isEmpty() && RemoveMissingFilesDialog.confirm(this.project, selectedSet.name, missingPaths)) {
+			
+				removeMissingFiles(selectedSet, missingPaths);
+			}
+		}
+	}
+	
+	/**
+	 * Removes the given missing stored paths from the tab set in the working copy and refreshes the Selected tab set
+	 * section, selecting the tab that followed the last removed one or the tab before the first removed one when none
+	 * followed it.
+	 *
+	 * @param selectedSet the tab set to clean.<br>
+	 *
+	 * @param missingPaths the missing stored paths to remove.
+	 */
+	private void removeMissingFiles(TabSet selectedSet, List<String> missingPaths) {
+	
+		if (selectedSet != null && this.draft != null) {
+		
+			final List<Integer> missingIndices = new ArrayList<>();
+			
+			if (selectedSet.filePaths != null) {
+			
+				for (int index = 0; index < selectedSet.filePaths.size(); index++) {
+				
+					if (containsPathIgnoreCase(missingPaths, selectedSet.filePaths.get(index))) {
+					
+						missingIndices.add(Integer.valueOf(index));
+					}
+				}
+			}
+			final int[] selectedIndices = new int[missingIndices.size()];
+			
+			for (int index = 0; index < missingIndices.size(); index++) {
+			
+				selectedIndices[index] = missingIndices.get(index).intValue();
+			}
+			final String pathToSelect = getPathToSelectAfterRemoval(selectedSet, selectedIndices, missingPaths);
+			
+			final List<String> removedPaths = this.draft.removeFilePaths(selectedSet, missingPaths);
+			
+			if (! removedPaths.isEmpty()) {
+			
+				refreshTabsModel(pathToSelect == null ? null : Collections.singletonList(pathToSelect));
+			}
+		}
+	}
+	
+	/**
+	 * Returns whether the stored path does not resolve to an existing file in the project.
+	 *
+	 * @param path the stored path to check.
+	 *
+	 * @return {@code true} when the file no longer exists.
+	 */
+	private boolean isMissingPath(String path) {
+	
+		final boolean result = ! TabSetService.storedFileExists(this.project, path);
+		
+		return result;
+	}
+	
+	/**
+	 * Returns the stored paths of the given tab set whose files no longer exist, in tab set order.
+	 *
+	 * @param tabSet the tab set to check, may be {@code null}.
+	 *
+	 * @return the missing stored paths, empty when all files exist or the tab set is {@code null}.
+	 */
+	private List<String> getMissingPaths(TabSet tabSet) {
+	
+		final List<String> storedPaths = tabSet == null ? null : tabSet.filePaths;
+		
+		final List<String> result = TabSetService.getMissingStoredPaths(this.project, storedPaths);
+		
+		return result;
+	}
+	
+	/**
 	 * Returns the stored path to select after removing the given tabs: the tab that followed the last removed one, or
 	 * the tab immediately before the first removed one when none followed it, or the first surviving tab as a fallback.
 	 *
@@ -1377,6 +1486,8 @@ public final class TabSetsConfigurable implements Configurable {
 		this.setSelectedOnOpenButton.setEnabled(hasSet && selectedCount == 1);
 		
 		this.clearSelectedOnOpenButton.setEnabled(hasSet && selectedSet.selectedFilePath != null);
+		
+		this.removeMissingFilesButton.setEnabled(hasSet && ! getMissingPaths(selectedSet).isEmpty());
 		
 		if (this.tabsToolbar != null) {
 		
