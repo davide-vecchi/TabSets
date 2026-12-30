@@ -491,6 +491,51 @@ public final class TabSetService {
 	}
 	
 	/**
+	 * Returns the currently open local files whose stored path belongs to the given tab set, matching case-insensitively;
+	 * files open in split editor windows are included.
+	 *
+	 * @param project the project whose open files are checked.<br>
+	 *
+	 * @param tabSet the tab set whose stored paths are matched, may be {@code null}.
+	 *
+	 * @return the matching open files, empty when none matches.
+	 */
+	public static List<VirtualFile> getOpenFilesInTabSet(Project project, TabSet tabSet) {
+	
+		final List<VirtualFile> result = new ArrayList<>();
+		
+		if (tabSet != null && tabSet.filePaths != null) {
+		
+			final String basePath = getBasePath(project);
+			
+			for (VirtualFile file : getOpenFiles(project)) {
+			
+				if (isStorable(file) && matchesStoredPath(tabSet.filePaths, toStoredPath(basePath, file.getPath()))) {
+				
+					result.add(file);
+				}
+			}
+		}
+		return result;
+	}
+	
+	/**
+	 * Returns whether a list of stored paths contains a path equal to the given one ignoring case.
+	 *
+	 * @param storedPaths the stored paths to search, may be {@code null}.<br>
+	 *
+	 * @param storedPath the stored path to look for, may be {@code null}.
+	 *
+	 * @return {@code true} when a matching stored path is found.
+	 */
+	public static boolean matchesStoredPath(List<String> storedPaths, String storedPath) {
+	
+		final boolean result = storedPaths != null && storedPath != null && containsPathIgnoreCase(storedPaths, storedPath);
+		
+		return result;
+	}
+	
+	/**
 	 * Closes the editor tabs of the given files using the platform close checks, preserving the IDE's normal
 	 * unsaved-changes handling.
 	 *

@@ -34,6 +34,7 @@
             <reference ref="TabSets.UpdateTabSet"/>
             <reference ref="TabSets.LoadTabSet"/>
             <reference ref="TabSets.AddAllOpenTabsToSet"/>
+            <reference ref="TabSets.CloseAllTabsOfSet"/>
             <separator/>
             <reference ref="TabSets.AddActiveTabToSet"/>
             <reference ref="TabSets.RemoveActiveTabFromSetGroup"/>
@@ -43,6 +44,7 @@
             <reference ref="TabSets.AddTabToSet"/>
             <reference ref="TabSets.RemoveTabFromSetGroup"/>
             <reference ref="TabSets.AddAllOpenTabsToSet"/>
+            <reference ref="TabSets.CloseAllTabsOfSet"/>
             <separator/>
             <reference ref="TabSets.SaveTabSet"/>
             <reference ref="TabSets.UpdateTabSet"/>
@@ -62,5 +64,6 @@
         <group id="TabSets.RemoveTabFromSetGroup" class="com.davidevecchi.tabsets.actions.RemoveTabFromSetGroup" text="Remove Tab from Set" description="Remove the selected tabs from the chosen containing set only, leaving their other set memberships intact." popup="true"/>
         <group id="TabSets.RemoveActiveTabFromSetGroup" class="com.davidevecchi.tabsets.actions.RemoveActiveTabFromSetGroup" text="Remove Active Tab from Set" description="Remove the active tab from the chosen containing set only, leaving its other set memberships intact." popup="true"/>
         <action id="TabSets.AddAllOpenTabsToSet" class="com.davidevecchi.tabsets.actions.AddAllOpenTabsToSetAction" text="Add All Open Tabs to Set..." description="Add all open tabs to an existing set or a new one without moving them out of other sets."/>
+        <action id="TabSets.CloseAllTabsOfSet" class="com.davidevecchi.tabsets.actions.CloseAllTabsOfSetAction" text="Close All Tabs of a Set..." description="Close all currently open editor tabs belonging to a chosen saved set, leaving the saved sets unchanged."/>
     </actions>
 </idea-plugin>

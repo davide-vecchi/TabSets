@@ -662,6 +662,25 @@ public final class TabSetsStateTest {
 	}
 	
 	/**
+	 * Verifies case-insensitive stored-path matching used to find open files belonging to a tab set.
+	 */
+	@Test
+	public void matchesStoredPathIgnoresCaseAndNulls() {
+	
+		final List<String> paths = Arrays.asList("src/A.java", "H:/Other/B.java");
+		
+		assertTrue(TabSetService.matchesStoredPath(paths, "SRC/a.java"));
+		
+		assertTrue(TabSetService.matchesStoredPath(paths, "h:/other/b.java"));
+		
+		assertFalse(TabSetService.matchesStoredPath(paths, "src/C.java"));
+		
+		assertFalse(TabSetService.matchesStoredPath(paths, null));
+		
+		assertFalse(TabSetService.matchesStoredPath(null, "src/A.java"));
+	}
+	
+	/**
 	 * Verifies the per-set removal entry text (editor tab and active-tab Tools variants) and dialog title, and the
 	 * disabled placeholder texts.
 	 */
