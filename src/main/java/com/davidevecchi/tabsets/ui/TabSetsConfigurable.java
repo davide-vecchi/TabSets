@@ -7,9 +7,18 @@ import com.davidevecchi.tabsets.TabSetsDraft;
 import com.davidevecchi.tabsets.TabSetsSettings;
 import com.davidevecchi.tabsets.TabSetsSettings.MembershipDisplay;
 import com.davidevecchi.tabsets.TabSetsState;
+import com.intellij.openapi.actionSystem.ActionManager;
+import com.intellij.openapi.actionSystem.ActionToolbar;
+import com.intellij.openapi.actionSystem.ActionUpdateThread;
+import com.intellij.openapi.actionSystem.AnActionEvent;
+import com.intellij.openapi.actionSystem.DefaultActionGroup;
+import com.intellij.openapi.actionSystem.ShortcutSet;
 import com.intellij.openapi.options.Configurable;
 import com.intellij.openapi.project.Project;
 import com.intellij.openapi.ui.Messages;
+import com.intellij.ui.AnActionButton;
+import com.intellij.ui.CommonActionsPanel;
+import org.jetbrains.annotations.NotNull;
 
 import javax.swing.AbstractAction;
 import javax.swing.BorderFactory;
@@ -61,6 +70,11 @@ import java.util.StringTokenizer;
 public final class TabSetsConfigurable implements Configurable {
 
 	/**
+	 * Vertical orientation value accepted by {@link ActionToolbar#setOrientation(int)}.
+	 */
+	private static final int TOOLBAR_ORIENTATION_VERTICAL = 1;
+	
+	/**
 	 * The project whose tab sets are managed.
 	 */
 	private final Project project;
@@ -111,19 +125,9 @@ public final class TabSetsConfigurable implements Configurable {
 	private JList<String> tabsList;
 	
 	/**
-	 * Button moving the selected tabs up as a block.
+	 * Vertical toolbar beside the tabs list holding the Move Up, Move Down and Remove actions.
 	 */
-	private JButton moveUpButton;
-	
-	/**
-	 * Button moving the selected tabs down as a block.
-	 */
-	private JButton moveDownButton;
-	
-	/**
-	 * Button removing the selected tabs from the selected tab set.
-	 */
-	private JButton removeTabsButton;
+	private ActionToolbar tabsToolbar;
 	
 	/**
 	 * Button marking the single selected tab as the selected-on-open file.
@@ -514,17 +518,7 @@ public final class TabSetsConfigurable implements Configurable {
 		
 		configureDragAndDrop();
 		
-		this.moveUpButton = new JButton("Move Up");
-		
-		this.moveUpButton.addActionListener(event -> moveSelectedTabs(true));
-		
-		this.moveDownButton = new JButton("Move Down");
-		
-		this.moveDownButton.addActionListener(event -> moveSelectedTabs(false));
-		
-		this.removeTabsButton = new JButton("Remove");
-		
-		this.removeTabsButton.addActionListener(event -> removeSelectedTabs());
+		final JComponent tabsToolbarComponent = createTabsToolbar();
 		
 		this.setSelectedOnOpenButton = new JButton("Set as Selected on Open");
 		
@@ -536,15 +530,15 @@ public final class TabSetsConfigurable implements Configurable {
 		
 		final JPanel tabButtons = new JPanel(new GridLayout(0, 3, 8, 8));
 		
-		tabButtons.add(this.moveUpButton);
-		
-		tabButtons.add(this.moveDownButton);
-		
-		tabButtons.add(this.removeTabsButton);
-		
 		tabButtons.add(this.setSelectedOnOpenButton);
 		
 		tabButtons.add(this.clearSelectedOnOpenButton);
+		
+		final JPanel tabsArea = new JPanel(new BorderLayout(4, 0));
+		
+		tabsArea.add(tabsToolbarComponent, BorderLayout.WEST);
+		
+		tabsArea.add(new JScrollPane(this.tabsList), BorderLayout.CENTER);
 		
 		final JPanel namePanel = new JPanel(new BorderLayout(8, 0));
 		
@@ -558,7 +552,7 @@ public final class TabSetsConfigurable implements Configurable {
 		
 		detailsPanel.add(namePanel, BorderLayout.NORTH);
 		
-		detailsPanel.add(new JScrollPane(this.tabsList), BorderLayout.CENTER);
+		detailsPanel.add(tabsArea, BorderLayout.CENTER);
 		
 		detailsPanel.add(tabButtons, BorderLayout.SOUTH);
 		
@@ -680,6 +674,107 @@ public final class TabSetsConfigurable implements Configurable {
 		this.rootPanel.add(splitPane, BorderLayout.CENTER);
 		
 		this.rootPanel.add(settingsPanel, BorderLayout.SOUTH);
+	}
+	
+	/**
+	 * Creates the vertical toolbar beside the tabs list with the standard Move Up, Move Down and Remove actions,
+	 * using the same icons, tooltip names and keyboard shortcuts as Project Structure's toolbar buttons.
+	 *
+	 * @return the toolbar component aligned at the top of its holder.
+	 */
+	private JComponent createTabsToolbar() {
+	
+		final DefaultActionGroup group = new DefaultActionGroup();
+		
+		group.add(createTabsToolbarAction("Move Up", "Move the selected tabs up", CommonActionsPanel.Buttons.UP, () -> moveSelectedTabs(true)));
+		
+		group.add(createTabsToolbarAction("Move Down", "Move the selected tabs down", CommonActionsPanel.Buttons.DOWN, () -> moveSelectedTabs(false)));
+		
+		group.add(createTabsToolbarAction("Remove", "Remove the selected tabs from the tab set", CommonActionsPanel.Buttons.REMOVE, this::removeSelectedTabs));
+		
+		final ActionToolbar toolbar = ActionManager.getInstance().createActionToolbar("TabSets.SettingsTabActions", group, true);
+		
+		toolbar.setOrientation(TOOLBAR_ORIENTATION_VERTICAL);
+		
+		toolbar.setTargetComponent(this.tabsList);
+		
+		this.tabsToolbar = toolbar;
+		
+		final JPanel holder = new JPanel(new BorderLayout());
+		
+		holder.add(toolbar.getComponent(), BorderLayout.NORTH);
+		
+		final JComponent result = holder;
+		
+		return result;
+	}
+	
+	/**
+	 * Creates one icon-only toolbar action with the platform standard icon and shortcut of the given common action
+	 * button, enabled when tabs are selected and bound to the tabs list for keyboard activation.
+	 *
+	 * @param text the action text shown in the tooltip.<br>
+	 *
+	 * @param description the action description.<br>
+	 *
+	 * @param button the common action button providing the icon and shortcut.<br>
+	 *
+	 * @param action the action run when the button or shortcut is activated.
+	 *
+	 * @return the configured toolbar action.
+	 */
+	private AnActionButton createTabsToolbarAction(String text, String description, CommonActionsPanel.Buttons button, Runnable action) {
+	
+		final ShortcutSet shortcuts = CommonActionsPanel.getCommonShortcut(button);
+		
+		final AnActionButton result = new AnActionButton(text, description, button.getIcon()) {
+		
+			/**
+			 * Runs the action when the button or its shortcut is activated.
+			 *
+			 * @param event the action event.
+			 */
+			@Override
+			public void actionPerformed(@NotNull AnActionEvent event) {
+			
+				action.run();
+			}
+			
+			/**
+			 * Returns the EDT as the action update thread because the enabled state reads the Swing list selection.
+			 *
+			 * @return {@link ActionUpdateThread#EDT}.
+			 */
+			@Override
+			public @NotNull ActionUpdateThread getActionUpdateThread() {
+			
+				final ActionUpdateThread updateThread = ActionUpdateThread.EDT;
+				
+				return updateThread;
+			}
+		};
+		
+		result.addCustomUpdater(event -> canActOnSelectedTabs());
+		
+		result.setShortcut(shortcuts);
+		
+		result.registerCustomShortcutSet(shortcuts, this.tabsList);
+		
+		return result;
+	}
+	
+	/**
+	 * Returns whether tabs of the selected tab set are selected and an action can act on them.
+	 *
+	 * @return {@code true} when at least one tab is selected in the tabs list.
+	 */
+	private boolean canActOnSelectedTabs() {
+	
+		final TabSet selectedSet = getSelectedTabSet();
+		
+		final boolean result = selectedSet != null && this.draft != null && this.tabsList != null && this.tabsList.getSelectedIndices().length > 0;
+		
+		return result;
 	}
 	
 	/**
@@ -1242,15 +1337,14 @@ public final class TabSetsConfigurable implements Configurable {
 		
 		this.tabsList.setEnabled(hasSet);
 		
-		this.moveUpButton.setEnabled(hasSet && selectedCount > 0);
-		
-		this.moveDownButton.setEnabled(hasSet && selectedCount > 0);
-		
-		this.removeTabsButton.setEnabled(hasSet && selectedCount > 0);
-		
 		this.setSelectedOnOpenButton.setEnabled(hasSet && selectedCount == 1);
 		
 		this.clearSelectedOnOpenButton.setEnabled(hasSet && selectedSet.selectedFilePath != null);
+		
+		if (this.tabsToolbar != null) {
+		
+			this.tabsToolbar.updateActionsAsync();
+		}
 	}
 	
 	/**
