@@ -38,6 +38,12 @@ IntelliJ IDEA plugin that saves, updates (overwrites) and opens named sets of op
 - In the add cards of the dialog, `Add and Close Tab` does the same as `Add` and then closes the editor tabs of the files that were actually added.<br><br>
 - `Settings > Tools > TabSets` manages the current project's tab sets: select a set on the left to see its tabs on the right, rename or delete the set, remove or reorder its tabs (buttons or drag-and-drop), mark the file active on open with `Set as Active on Open` (enabled only for a single selected tab without the flag) or clear it with `Clear "Set as Active on Open"` (enabled only when the flagged tab is selected), and click Apply or OK to commit (Cancel/Reset discard). Tabs with a missing file show a red `(missing)` prefix; when the selected set has missing files, `Remove Missing Files from Set...` lists them and asks for confirmation before removing them (applied like other page edits on Apply/OK). The same page sets the Membership display mode and caption format and the Opening a set mode.<br><br>
 
+## Installation
+
+Once published, install TabSets from JetBrains Marketplace: `Settings | Plugins | Marketplace`, search for `TabSets`, and click `Install`.
+
+To install a local build, run `gradlew.bat buildPlugin` and use `Settings | Plugins | Install Plugin from Disk` with `build\distributions\TabSets-<version>.zip` (or the signed `TabSets-<version>-signed.zip` produced by `gradlew.bat signPlugin`).
+
 ## Compatibility
 
 Requires IntelliJ IDEA 2026.3 or newer (build 263 or later). There is no upper build limit, so later IDE builds are accepted. The plugin depends only on the `com.intellij.modules.platform` module.
@@ -63,6 +69,10 @@ writes `build\distributions\TabSets-<version>-signed.zip`; it reads the certific
 single-line values). `verifyPluginSignature` checks the signature of the signed ZIP. Never commit the keys or passwords.
 
 Run the plugin in a sandbox IDE with `gradlew.bat runIde`.
+
+## Contributing
+
+Contributions, bug reports and suggestions are welcome; see [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## License
 
