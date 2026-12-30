@@ -131,12 +131,12 @@ public final class TabSetsConfigurable implements Configurable {
 	private ActionToolbar tabsToolbar;
 	
 	/**
-	 * Button marking the single selected tab as the selected-on-open file.
+	 * Button marking the single selected tab as the file active on open.
 	 */
 	private JButton setSelectedOnOpenButton;
 	
 	/**
-	 * Button clearing the selected-on-open file of the selected tab set.
+	 * Button clearing the file active on open of the selected tab set.
 	 */
 	private JButton clearSelectedOnOpenButton;
 	
@@ -534,11 +534,11 @@ public final class TabSetsConfigurable implements Configurable {
 		
 		final JComponent tabsToolbarComponent = createTabsToolbar();
 		
-		this.setSelectedOnOpenButton = new JButton("Set as Selected on Open");
+		this.setSelectedOnOpenButton = new JButton("Set as Active on Open");
 		
 		this.setSelectedOnOpenButton.addActionListener(event -> setSelectedTabOnOpen());
 		
-		this.clearSelectedOnOpenButton = new JButton("Clear Selected on Open");
+		this.clearSelectedOnOpenButton = new JButton("Clear \"Set as Active on Open\"");
 		
 		this.clearSelectedOnOpenButton.addActionListener(event -> clearSelectedTabOnOpen());
 		
@@ -1430,7 +1430,7 @@ public final class TabSetsConfigurable implements Configurable {
 	}
 	
 	/**
-	 * Marks the single selected tab as the selected-on-open file of the selected tab set.
+	 * Marks the single selected tab as the file active on open of the selected tab set.
 	 */
 	private void setSelectedTabOnOpen() {
 	
@@ -1442,7 +1442,9 @@ public final class TabSetsConfigurable implements Configurable {
 		
 			final String selectedPath = selectedPaths.get(0);
 			
-			if (this.draft.setSelectedFilePath(selectedSet, selectedPath)) {
+			final boolean different = ! selectedPath.equalsIgnoreCase(selectedSet.selectedFilePath);
+			
+			if (different && this.draft.setSelectedFilePath(selectedSet, selectedPath)) {
 			
 				refreshTabsModel(selectedPaths);
 			}
@@ -1450,16 +1452,20 @@ public final class TabSetsConfigurable implements Configurable {
 	}
 	
 	/**
-	 * Clears the selected-on-open file of the selected tab set.
+	 * Clears the file active on open of the selected tab set when the flagged tab is selected.
 	 */
 	private void clearSelectedTabOnOpen() {
 	
 		final TabSet selectedSet = getSelectedTabSet();
 		
-		if (selectedSet != null && this.draft != null && selectedSet.selectedFilePath != null) {
+		final List<String> selectedPaths = getSelectedTabPaths();
 		
-			final List<String> selectedPaths = getSelectedTabPaths();
-			
+		final String selectedOnOpenPath = selectedSet == null ? null : selectedSet.selectedFilePath;
+		
+		final boolean flaggedSelected = selectedOnOpenPath != null && containsPathIgnoreCase(selectedPaths, selectedOnOpenPath);
+		
+		if (this.draft != null && flaggedSelected) {
+		
 			this.draft.setSelectedFilePath(selectedSet, null);
 			
 			refreshTabsModel(selectedPaths);
@@ -1475,7 +1481,13 @@ public final class TabSetsConfigurable implements Configurable {
 		
 		final boolean hasSet = selectedSet != null && this.draft != null;
 		
-		final int selectedCount = this.tabsList == null ? 0 : this.tabsList.getSelectedIndices().length;
+		final List<String> selectedPaths = getSelectedTabPaths();
+		
+		final String selectedOnOpenPath = hasSet ? selectedSet.selectedFilePath : null;
+		
+		final boolean selectedIncludesOnOpen = selectedOnOpenPath != null && containsPathIgnoreCase(selectedPaths, selectedOnOpenPath);
+		
+		final boolean selectedIsOnOpen = selectedPaths.size() == 1 && selectedIncludesOnOpen;
 		
 		this.renameSetButton.setEnabled(hasSet);
 		
@@ -1483,9 +1495,9 @@ public final class TabSetsConfigurable implements Configurable {
 		
 		this.tabsList.setEnabled(hasSet);
 		
-		this.setSelectedOnOpenButton.setEnabled(hasSet && selectedCount == 1);
+		this.setSelectedOnOpenButton.setEnabled(hasSet && selectedPaths.size() == 1 && ! selectedIsOnOpen);
 		
-		this.clearSelectedOnOpenButton.setEnabled(hasSet && selectedSet.selectedFilePath != null);
+		this.clearSelectedOnOpenButton.setEnabled(hasSet && selectedIncludesOnOpen);
 		
 		this.removeMissingFilesButton.setEnabled(hasSet && ! getMissingPaths(selectedSet).isEmpty());
 		
